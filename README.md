@@ -162,6 +162,12 @@ MothLinux is a from-scratch, source-based distribution:
 - **Package manager:** emperor
 - **Kernel:** Linux longterm (6.18)
 
+## How this was made
+
+MothLinux is a learning project. All emperor scripts and recipes were typed in by hand, step by step, with Claude (an AI assistant by Anthropic) acting as a tutor: explaining each step and suggesting the code.
+
+The README was drafted by Claude, because I was honestly too lazy to write it myself.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). This covers emperor, the recipes and the MothLinux branding. The software the recipes download (Linux, musl, busybox, runit, ...) keeps its own license.
