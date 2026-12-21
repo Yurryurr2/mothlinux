@@ -1,0 +1,7 @@
+# Large or rebuildable things that live under /moth but do not belong in git
+/sources/
+/build/
+/pkg/
+/root/
+/db/
+*.img
