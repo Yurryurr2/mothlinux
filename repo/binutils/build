@@ -1,0 +1,15 @@
+#!/bin/sh -e
+mkdir build
+cd build
+../configure \
+--prefix=/usr \
+--enable-deterministic-archives \
+--disable-nls \
+--disable-werror \
+--disable-gprofng \
+--without-zstd \
+--without-msgpack \
+--without-debuginfod
+make -j$(nproc)
+make DESTDIR="$1" install
+rm -f "$1/usr/share/info/dir"
