@@ -11,6 +11,6 @@
 },
 "display": { "color": { "keys": "38;2;168;120;82", "title": "38;2;200;190;176" } },
 "modules": [
-"title", "separator", "os", "host", "kernel", "uptime", "shell", "terminal", "cpu", "gpu", "memory", "disk", "break", "colors"
+"title", "separator", "os", "host", "kernel", "uptime", { "type": "command", "key": "Packages", "text": "printf '%s (emperor)' $(ls /var/db/emperor | wc -l)" }, "shell", "terminal", "cpu", "gpu", "memory", "disk", "break", "colors"
 ]
 }
