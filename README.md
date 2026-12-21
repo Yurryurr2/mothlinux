@@ -86,9 +86,9 @@ emperor-install PKG
 ```
 
 1. Checks that `/moth/pkg/PKG` exists (the package was built).
-2. Writes the list of all files and symlinks of the package to `/moth/db/PKG/manifest`. Directories are left out because packages share them.
+2. Writes the list of all files and symlinks of the package to `/moth/root/var/db/emperor/PKG/manifest`. Directories are left out because packages share them.
 3. Copies the package into `/moth/root` with `cp -a --remove-destination`.
-4. Saves the version to `/moth/db/PKG/version`.
+4. Saves the version to `/moth/root/var/db/emperor/PKG/version`.
 
 `--remove-destination` matters: without it, `cp` would write *through* an existing symlink. When a real program replaces a busybox applet link (for example runit's `sv`), plain `cp` would overwrite the busybox binary itself.
 
@@ -98,7 +98,7 @@ emperor-install PKG
 emperor-remove PKG
 ```
 
-Reads `/moth/db/PKG/manifest`, deletes exactly those files and symlinks from `/moth/root`, and then removes `/moth/db/PKG`. Directories are kept because other packages may still use them.
+Reads `/moth/root/var/db/emperor/PKG/manifest`, deletes exactly those files and symlinks from `/moth/root`, and then removes `/moth/root/var/db/emperor/PKG`. Directories are kept because other packages may still use them.
 
 Removing core packages (`musl`, `busybox`, `baselayout`, `moth-init`) leaves the system unusable.
 
@@ -143,12 +143,11 @@ make DESTDIR="$1" install
 | `/moth/build/PKG` | Build directory (unpacked sources) |
 | `/moth/pkg/PKG` | Staging directory with the built package |
 | `/moth/root` | The target MothLinux system |
-| `/moth/db/PKG` | Installed package database (`manifest`, `version`) |
+| `/moth/root/var/db/emperor/PKG` | Installed package database (`manifest`, `version`), inside the target system so Moth itself knows what is installed |
 
 ## Roadmap
 
 - Dependencies between packages
-- Move the database into the target system (e.g. `/var/db/emperor`)
 - Create the work directories automatically
 - Configurable target root instead of a fixed `/moth/root`
 
