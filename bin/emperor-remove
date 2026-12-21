@@ -1,7 +1,7 @@
 #!/bin/sh -e
 [ -n "$1" ] || { echo "usage: emperor remove PKG" >&2; exit 1; }
-[ -f "/moth/db/$1/manifest" ] || { echo "error: $1 is not installed" >&2; exit 1; }
+[ -f "/moth/root/var/db/emperor/$1/manifest" ] || { echo "error: $1 is not installed" >&2; exit 1; }
 cd /moth/root
-while read -r f; do rm -f "$f"; done < "/moth/db/$1/manifest"
-rm -rf "/moth/db/$1"
+while read -r f; do rm -f "$f"; done < "/moth/root/var/db/emperor/$1/manifest"
+rm -rf "/moth/root/var/db/emperor/$1"
 echo "OK: $1 removed"
