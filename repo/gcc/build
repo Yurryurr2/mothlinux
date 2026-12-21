@@ -1,0 +1,22 @@
+#!/bin/sh -e
+sed -i '/m64=/s/lib64/lib/' gcc/config/i386/t-linux64
+mkdir build
+cd build
+../configure \
+--prefix=/usr \
+--build=x86_64-pc-linux-musl \
+--enable-languages=c,c++ \
+--enable-default-pie \
+--disable-bootstrap \
+--disable-multilib \
+--disable-nls \
+--disable-werror \
+--disable-fixincludes \
+--disable-libsanitizer \
+--disable-libstdcxx-pch \
+--without-isl \
+--without-zstd
+make -j8
+make DESTDIR="$1" install-strip
+ln -s gcc "$1/usr/bin/cc"
+rm -f "$1/usr/share/info/dir"
