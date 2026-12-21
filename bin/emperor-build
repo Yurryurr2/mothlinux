@@ -1,0 +1,17 @@
+#!/bin/sh -e
+[ -n "$1" ] || { echo "usage: emperor build PKG" >&2; exit 1; }
+repo=/moth/repo/$1
+[ -d "$repo" ] || { echo "error: no recipe for $1" >&2; exit 1; }
+rm -rf "/moth/build/$1" "/moth/pkg/$1"
+mkdir -p "/moth/build/$1" "/moth/pkg/$1"
+if [ -f "$repo/sources" ]; then
+src=$(basename "$(cat "$repo/sources")")
+tar -xf "/moth/sources/$src" -C "/moth/build/$1" --strip-components=1
+fi
+if [ -d "$repo/files" ]; then
+cp -a "$repo/files/." "/moth/build/$1"
+fi
+cd "/moth/build/$1"
+"$repo/build" "/moth/pkg/$1"
+echo "OK: $1 $(cat "$repo/version") built into /moth/pkg/$1"
+

@@ -1,0 +1,5 @@
+#!/bin/sh -e
+make defconfig
+sed -i 's/^CONFIG_TC=y/# CONFIG_TC is not set/' .config
+make
+make CONFIG_PREFIX="$1" install

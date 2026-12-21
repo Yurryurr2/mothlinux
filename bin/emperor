@@ -1,0 +1,20 @@
+#!/bin/sh -e
+cmd=$1
+pkg=$2
+[ -n "$pkg" ] || { echo "usage: emperor install PKG" >&2; exit 1; }
+repo=/moth/repo/$pkg
+[ -d "$repo" ] || { echo "error: no recipe for $pkg" >&2; exit 1; }
+case $cmd in
+install)
+if [ -f "$repo/sources" ]; then
+url=$(cat "$repo/sources")
+file=${url##*/}
+[ -f "/moth/sources/$file" ] || emperor-fetch "$url"
+emperor-verify "$file" "$(cat "$repo/checksums")"
+fi
+emperor-build "$pkg"
+emperor-install "$pkg"
+;;
+remove) emperor-remove "$pkg" ;;
+*) echo "error: unknown command: $cmd" >&2; exit 1 ;;
+esac

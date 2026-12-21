@@ -1,0 +1,13 @@
+#!/bin/sh
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+echo "Moth: stage 1, booting..."
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mountpoint -q /dev || mount -t devtmpfs dev /dev
+mkdir -p /dev/pts /dev/shm
+mount -t devpts devpts /dev/pts
+mount -t tmpfs run /run
+mount -o remount,rw /
+hostname -F /etc/hostname
+touch /etc/runit/stopit
+chmod 0 /etc/runit/stopit

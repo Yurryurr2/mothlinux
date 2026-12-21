@@ -1,0 +1,4 @@
+#!/bin/sh
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+echo "Moth: stage 2, starting services..."
+exec runsvdir -P /var/service

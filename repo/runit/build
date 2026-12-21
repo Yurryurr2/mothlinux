@@ -1,0 +1,8 @@
+#!/bin/sh -e
+cd runit-2.3.1
+package/compile
+mkdir -p "$1/sbin" "$1/usr/bin"
+cp command/runit command/runit-init "$1/sbin/"
+for p in chpst runsv runsvchdir runsvdir sv svlogd utmpset; do
+cp "command/$p" "$1/usr/bin/"
+done

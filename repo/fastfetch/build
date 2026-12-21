@@ -1,0 +1,4 @@
+#!/bin/sh -e
+cmake -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DBUILD_FLASHFETCH=OFF -DBUILD_TESTS=OFF
+cmake --build build -j$(nproc)
+DESTDIR="$1" cmake --install build

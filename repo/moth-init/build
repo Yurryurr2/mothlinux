@@ -1,0 +1,10 @@
+#!/bin/sh -e
+mkdir -p "$1/etc/runit" "$1/var/service" "$1/sbin"
+cp etc/runit/1 etc/runit/2 etc/runit/3 "$1/etc/runit/"
+chmod 755 "$1/etc/runit/1" "$1/etc/runit/2" "$1/etc/runit/3"
+ln -s runit-init "$1/sbin/init"
+cp -a etc/sv "$1/etc/"
+chmod 755 "$1/etc/sv/tty1/run"
+ln -s /etc/sv/tty1 "$1/var/service/tty1"
+chmod 755 "$1/etc/sv/ttyS0/run"
+ln -s /etc/sv/ttyS0 "$1/var/service/ttyS0"

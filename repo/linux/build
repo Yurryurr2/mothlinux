@@ -1,0 +1,11 @@
+#!/bin/sh -e
+export KBUILD_BUILD_USER=root
+export KBUILD_BUILD_HOST=mothlinux
+cp config .config
+make olddefconfig
+make -j$(nproc)
+mkdir -p "$1/boot"
+cp arch/x86/boot/bzImage "$1/boot/vmlinuz"
+cp .config "$1/boot/config"
+make INSTALL_MOD_PATH="$1" modules_install
+

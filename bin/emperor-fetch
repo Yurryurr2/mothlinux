@@ -1,0 +1,6 @@
+#!/bin/sh
+[ -n "$1" ] || { echo "Usage: emperor-fetch URL" >&2; exit 1; }
+cd /moth/sources || exit 1
+curl -fLO "$1" || { echo "error: download failed" >&2; exit 1; }
+echo "OK: ${1##*/}"
+exit 0

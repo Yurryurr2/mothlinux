@@ -1,0 +1,7 @@
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
+export PS1='\u@\h:\w\$ '
+umask 022
+if [ "$(tty)" = /dev/ttyS0 ] ;then
+resize >/dev/null
+fi
+

@@ -1,0 +1,16 @@
+{
+"logo": {
+"type": "file",
+"source": "/usr/share/mothlinux/emperor.txt",
+"color": {
+"1": "38;2;200;190;176",
+"2": "38;2;112;104;98",
+"3": "38;2;168;120;82"
+},
+"padding": { "top": 1, "left": 2, "right": 4 }
+},
+"display": { "color": { "keys": "38;2;168;120;82", "title": "38;2;200;190;176" } },
+"modules": [
+"title", "separator", "os", "host", "kernel", "uptime", "shell", "terminal", "cpu", "gpu", "memory", "disk", "break", "colors"
+]
+}

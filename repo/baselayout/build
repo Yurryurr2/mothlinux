@@ -1,0 +1,8 @@
+#!/bin/sh -e
+for d in boot dev etc home mnt opt proc root run sys tmp var/log var/tmp var/cache; do
+mkdir -p "$1/$d"
+done
+chmod 0700 "$1/root"
+chmod 1777 "$1/tmp" "$1/var/tmp"
+cp -a etc/. "$1/etc/"
+chmod 0600 "$1/etc/shadow"
