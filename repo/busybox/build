@@ -1,5 +1,5 @@
 #!/bin/sh -e
 make defconfig
-sed -i 's/^CONFIG_TC=y/# CONFIG_TC is not set/' .config
+sed -i 's/^CONFIG_\(TC\|INIT\|LINUXRC\|AWK\|STRINGS\|CHPST\|RUNSV\|RUNSVDIR\|SV\|SVLOGD\)=y/# CONFIG_\1 is not set/' .config
 make
 make CONFIG_PREFIX="$1" install

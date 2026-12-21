@@ -1,0 +1,14 @@
+#!/bin/sh -e
+root=/moth/root
+mkdir -p "$root/moth"
+mount --bind /moth "$root/moth"
+mount --bind /dev "$root/dev"
+mount -t proc proc "$root/proc"
+chroot "$root" /usr/bin/env -i \
+HOME=/root \
+TERM="$TERM" \
+PATH=/moth/bin:/usr/bin:/bin:/bin:/usr/sbin:/sbin \
+EMPEROR_ROOT=/ \
+PS1='MOTH:\w\$ ' \
+/bin/sh || true
+umount "$root/proc" "$root/dev" "$root/moth"

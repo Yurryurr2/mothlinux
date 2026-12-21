@@ -1,0 +1,5 @@
+#!/bin/sh -e
+./configure --prefix=/usr --disable-nls --disable-mpfr --without-readline
+make -j$(nproc)
+make DESTDIR="$1" install
+rm -f "$1/usr/share/info/dir"

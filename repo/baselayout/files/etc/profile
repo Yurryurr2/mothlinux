@@ -5,3 +5,5 @@ if [ "$(tty)" = /dev/ttyS0 ] ;then
 resize >/dev/null
 fi
 
+export PATH=$PATH:/moth/bin
+export EMPEROR_ROOT=/
