@@ -12,6 +12,12 @@ CONTENTS
   3. Everyday commands
        emperor install
        emperor remove
+       emperor list
+       emperor outdated
+       emperor search
+       emperor info
+       emperor files
+       emperor owns
   4. The single steps
        emperor-fetch
        emperor-verify
@@ -30,8 +36,15 @@ CONTENTS
 1. IN SHORT
 -----------
 
-  emperor install PKG           download, check, build and install PKG
-  emperor remove PKG            remove PKG again
+  emperor install PKG...        download, check, build and install packages
+  emperor remove PKG...         remove packages again
+
+  emperor list                  show the installed packages
+  emperor outdated              show packages whose recipe has another version
+  emperor search WORD           find recipes by name
+  emperor info PKG...           show version, source and install state
+  emperor files PKG...          show the files of an installed package
+  emperor owns FILE...          show which package a file belongs to
 
   emperor-fetch URL             only download
   emperor-verify FILE SHA256    only check a download
@@ -42,7 +55,8 @@ CONTENTS
   moth-enter                    open a shell inside /moth/root
 
 PKG is the name of a directory in /moth/repo, for example "hello".
-All commands take exactly one package at a time.
+"..." means that you can give several, separated by spaces. The single steps,
+such as emperor-build, take exactly one package.
 
 
 2. THE IDEA BEHIND IT
@@ -60,9 +74,10 @@ build is never installed.
 3. EVERYDAY COMMANDS
 --------------------
 
-emperor install PKG
+emperor install PKG...
 
   Example:  emperor install hello
+            emperor install hello less nano
 
   1. Looks up the recipe in /moth/repo/PKG.
   2. Downloads the source, unless it is already in /moth/sources.
@@ -73,21 +88,72 @@ emperor install PKG
   Recipes without a "sources" file (baselayout, luna, moth-init ...) skip
   steps 2 and 3.
 
+  With several packages it first checks that every recipe exists, so a typo stops
+  it before anything is built. Then it handles them one after the other, in the
+  order you typed them, and stops at the first error.
+
   Running it again rebuilds and reinstalls the package.
 
 
-emperor remove PKG
+emperor remove PKG...
 
   Example:  emperor remove hello
 
   Deletes the files of the package. Files that another installed package also
   lists stay, and so do directories.
 
-  The recipe must still exist in /moth/repo. If it is gone, use
-  "emperor-remove PKG" instead, which does not need it.
+  The recipe is not needed for this. With several packages it stops at the first
+  one that is not installed; the ones before it are already removed.
 
   Do not remove musl, sbase, ubase, oksh, baselayout, moth-init, luna or runit.
   The system does not work without them.
+
+
+emperor list
+
+  Shows every installed package with its version, one per line.
+
+
+emperor outdated
+
+  Compares the installed packages with the recipes in /moth/repo and shows those
+  with a different version, for example:
+
+    hello 2.12.1 -> 2.12.2
+
+  It shows nothing if everything matches. It does not look for new releases on
+  the internet.
+
+
+emperor search WORD
+
+  Example:  emperor search moth
+
+  Shows all recipes with WORD in their name, installed or not. Upper and lower
+  case matter.
+
+
+emperor info PKG...
+
+  Example:  emperor info hello
+
+  Shows the name, the version and source in the recipe, and whether the package
+  is installed, with its version and number of files.
+
+
+emperor files PKG...
+
+  Example:  emperor files hello
+
+  Shows all files and symlinks of an installed package.
+
+
+emperor owns FILE...
+
+  Example:  emperor owns /usr/bin/hello
+
+  Shows which package a file belongs to. FILE must be the full path, starting
+  with "/". Directories belong to no package.
 
 
 4. THE SINGLE STEPS
@@ -175,6 +241,8 @@ emperor-remove PKG
 
   In a booted MothLinux and in moth-enter it is already set to "/".
 
+  list, outdated, info, files and owns look into the same system.
+
 
 7. WHERE EVERYTHING LIVES
 -------------------------
@@ -235,22 +303,23 @@ emperor-remove PKG
 ---------------
 
   Which packages are installed?
-    ls /var/db/emperor
+    emperor list
 
   Which version of a package is installed?
-    cat /var/db/emperor/hello/version
+    emperor info hello
 
   Which files belong to a package?
-    cat /var/db/emperor/hello/manifest
+    emperor files hello
 
   Which package does a file belong to?
-    grep -lxF ./usr/bin/hello /var/db/emperor/*/manifest
+    emperor owns /usr/bin/hello
+
+  Which packages need an update?
+    emperor outdated
 
   Update a package:
     Change version, sources and checksums in the recipe, then run
     "emperor install PKG" again.
-
-  From outside the system, put /moth/root in front of /var/db/emperor.
 
 
 10. ERROR MESSAGES
@@ -281,8 +350,15 @@ emperor-remove PKG
     Another moth-enter is open, or an earlier one could not unmount everything.
     "grep /moth/root /proc/mounts" shows what is left.
 
-  unknown command
-    emperor only knows "install" and "remove".
+  nothing found for WORD
+    No recipe has WORD in its name. Try a shorter word.
+
+  no package owns FILE
+    No installed package lists this file. Check that you typed the full path. The
+    file may also have been created by you or by a running program.
+
+  usage: emperor ...
+    The command does not exist, or a name is missing after it.
 
 
 11. GOOD TO KNOW
