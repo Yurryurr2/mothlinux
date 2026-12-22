@@ -1,0 +1,296 @@
+EMPEROR - THE COMMANDS EXPLAINED
+================================
+
+emperor is the package manager of MothLinux. This file explains every command:
+what it does, how to call it, and what its errors mean.
+
+
+CONTENTS
+
+  1. In short
+  2. The idea behind it
+  3. Everyday commands
+       emperor install
+       emperor remove
+  4. The single steps
+       emperor-fetch
+       emperor-verify
+       emperor-build
+       emperor-install
+       emperor-remove
+  5. moth-enter
+  6. EMPEROR_ROOT: where packages go
+  7. Where everything lives
+  8. Writing your own recipe
+  9. Common tasks
+ 10. Error messages
+ 11. Good to know
+
+
+1. IN SHORT
+-----------
+
+  emperor install PKG           download, check, build and install PKG
+  emperor remove PKG            remove PKG again
+
+  emperor-fetch URL             only download
+  emperor-verify FILE SHA256    only check a download
+  emperor-build PKG             only build
+  emperor-install PKG           only copy a built package into the system
+  emperor-remove PKG            only remove
+
+  moth-enter                    open a shell inside /moth/root
+
+PKG is the name of a directory in /moth/repo, for example "hello".
+All commands take exactly one package at a time.
+
+
+2. THE IDEA BEHIND IT
+---------------------
+
+Every package goes through four steps:
+
+  fetch  ->  verify  ->  build  ->  install
+
+Each step is its own small script. "emperor install" runs them in this order
+and stops at the first error, so a broken download is never built and a failed
+build is never installed.
+
+
+3. EVERYDAY COMMANDS
+--------------------
+
+emperor install PKG
+
+  Example:  emperor install hello
+
+  1. Looks up the recipe in /moth/repo/PKG.
+  2. Downloads the source, unless it is already in /moth/sources.
+  3. Checks the SHA256 checksum.
+  4. Builds the package.
+  5. Copies it into the target system.
+
+  Recipes without a "sources" file (baselayout, luna, moth-init ...) skip
+  steps 2 and 3.
+
+  Running it again rebuilds and reinstalls the package.
+
+
+emperor remove PKG
+
+  Example:  emperor remove hello
+
+  Deletes the files of the package. Files that another installed package also
+  lists stay, and so do directories.
+
+  The recipe must still exist in /moth/repo. If it is gone, use
+  "emperor-remove PKG" instead, which does not need it.
+
+  Do not remove musl, sbase, ubase, oksh, baselayout, moth-init, luna or runit.
+  The system does not work without them.
+
+
+4. THE SINGLE STEPS
+-------------------
+
+You rarely need these directly. They are useful when you write a recipe and
+want to repeat just one step.
+
+
+emperor-fetch URL
+
+  Downloads a file into /moth/sources. The file keeps its name.
+
+  Normal address:   https://ftp.gnu.org/gnu/hello/hello-2.12.1.tar.gz
+  Git address:      git+https://git.suckless.org/sbase#COMMIT
+
+  For a git address it clones the repository and packs exactly that commit into
+  one file, named after the part following the last "/", for example
+  "sbase#52f075d...".
+
+  Needs curl, and git for git addresses. The directory /moth/sources must exist.
+
+
+emperor-verify FILE SHA256
+
+  Checks a file in /moth/sources against a checksum. FILE is only the file name,
+  without a path.
+
+  Example:  emperor-verify hello-2.12.1.tar.gz 8d99142afd92...
+
+
+emperor-build PKG
+
+  1. Deletes /moth/build/PKG and /moth/pkg/PKG, so every build starts clean.
+  2. Unpacks the source into /moth/build/PKG.
+  3. Copies the "files" directory of the recipe into it, if there is one.
+  4. Runs the "build" script of the recipe there.
+
+  The result lands in /moth/pkg/PKG. The target system is not touched, so you
+  can look at the result before you install it:
+
+    emperor-build hello
+    find /moth/pkg/hello
+
+  This step does not check the checksum. "emperor install" does that before it.
+
+
+emperor-install PKG
+
+  Copies the finished package from /moth/pkg/PKG into the target system and
+  records three things in /var/db/emperor/PKG there:
+
+    manifest    list of all files and symlinks of the package
+    version     the installed version
+    conf        checksums of the /etc files the package shipped
+
+  The package must have been built before.
+
+
+emperor-remove PKG
+
+  Reads the manifest, deletes the files listed there and then the record itself.
+  "emperor remove" calls this command.
+
+
+5. MOTH-ENTER
+-------------
+
+  Opens a shell inside /moth/root, as if you had booted that system. It needs
+  root. Type "exit" to leave.
+
+  /moth, /dev and /proc are available inside and are unmounted when you leave.
+  In this shell emperor installs into "/", and packages are built with
+  MothLinux's own compiler.
+
+  Only one moth-enter can be open at a time.
+
+
+6. EMPEROR_ROOT: WHERE PACKAGES GO
+----------------------------------
+
+  Without a setting, packages go into /moth/root. EMPEROR_ROOT changes that:
+
+    EMPEROR_ROOT=/mnt emperor install hello
+
+  In a booted MothLinux and in moth-enter it is already set to "/".
+
+
+7. WHERE EVERYTHING LIVES
+-------------------------
+
+  /moth/bin                  the commands
+  /moth/repo/PKG             the recipes
+  /moth/sources              downloads
+  /moth/build/PKG            unpacked source, used while building
+  /moth/pkg/PKG              the built package before it is installed
+  /moth/root                 the target system
+  /var/db/emperor/PKG        record of an installed package, inside the target
+                             system
+
+
+8. WRITING YOUR OWN RECIPE
+--------------------------
+
+  A recipe is a directory /moth/repo/PKG with these files:
+
+    version      the version, one line
+    sources      the download address, one line (optional)
+    checksums    the SHA256 checksum, one line (needed if there are sources)
+    build        the script that builds the package, must be executable
+    files/       your own extra files (optional)
+
+  The build script gets the staging directory as $1. Everything must be
+  installed there, never directly into the system. A typical one:
+
+    #!/bin/sh -e
+    ./configure --prefix=/usr
+    make
+    make DESTDIR="$1" install
+
+  Step by step, for a package called "example":
+
+    mkdir /moth/repo/example
+    cd /moth/repo/example
+    echo 1.0 > version
+    echo https://example.org/example-1.0.tar.gz > sources
+    emperor-fetch "$(cat sources)"
+    sha256sum /moth/sources/example-1.0.tar.gz | cut -d' ' -f1 > checksums
+
+    (now write the build script)
+
+    chmod +x build
+    emperor-build example
+    find /moth/pkg/example
+    emperor-install example
+
+  The checksum only proves that the file is still the one you downloaded.
+  Compare it with the one on the project's website if they publish it.
+
+  The archive must be .gz, .xz, .bz2 or an uncompressed tar, with one single
+  directory at the top.
+
+
+9. COMMON TASKS
+---------------
+
+  Which packages are installed?
+    ls /var/db/emperor
+
+  Which version of a package is installed?
+    cat /var/db/emperor/hello/version
+
+  Which files belong to a package?
+    cat /var/db/emperor/hello/manifest
+
+  Which package does a file belong to?
+    grep -lxF ./usr/bin/hello /var/db/emperor/*/manifest
+
+  Update a package:
+    Change version, sources and checksums in the recipe, then run
+    "emperor install PKG" again.
+
+  From outside the system, put /moth/root in front of /var/db/emperor.
+
+
+10. ERROR MESSAGES
+------------------
+
+  no recipe for PKG
+    There is no directory /moth/repo/PKG. Check the spelling.
+
+  download failed
+    No network, a wrong address, or the server is down.
+
+  commit not found
+    The commit after the "#" does not exist in that git repository.
+
+  checksum mismatch for FILE
+    The download is damaged, or it is not the file the recipe expects. Delete it
+    from /moth/sources and try again. If it happens again, do not simply replace
+    the checksum: find out first why the file is different.
+
+  PKG is not built yet
+    Run emperor-build PKG first, or use "emperor install PKG".
+
+  PKG is not installed
+    There is no record of it in the target system. EMPEROR_ROOT may point to a
+    different system than you think.
+
+  something is still mounted in /moth/root
+    Another moth-enter is open, or an earlier one could not unmount everything.
+    "grep /moth/root /proc/mounts" shows what is left.
+
+  unknown command
+    emperor only knows "install" and "remove".
+
+
+11. GOOD TO KNOW
+----------------
+
+  - emperor does not know dependencies yet. If a package needs another one,
+    install that one first.
+  - An update deletes files that only the old version had, except in /etc.
+  - Files in /etc that you changed are kept. If the package ships a different
+    version, it is saved next to yours as FILE.new.
+  - "emperor remove" deletes the package's files in /etc too, even changed ones.

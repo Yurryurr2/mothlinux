@@ -1,0 +1,98 @@
+EMPEROR - IDEAS FOR FUTURE COMMANDS
+===================================
+
+Nothing in this file exists yet. It is a place to collect ideas. The commands
+that already work are explained in emperor.txt.
+
+Effort:  small = a few lines, medium = needs some thought, large = changes how
+emperor works
+
+
+LOOKING THINGS UP
+
+  emperor list                                                   small
+      Shows all installed packages with their version.
+
+  emperor search WORD                                            small
+      Finds recipes whose name contains WORD.
+
+  emperor info PKG                                               small
+      Shows the version in the recipe, the installed version and the source.
+
+  emperor files PKG                                              small
+      Lists the files of an installed package.
+
+  emperor owns FILE                                              small
+      Shows which package a file belongs to.
+
+  emperor help                                                   small
+      Shows all commands with one line each.
+
+
+UPDATING
+
+  emperor outdated                                               small
+      Lists installed packages whose recipe has a different version.
+
+  emperor update                                                 medium
+      Rebuilds and installs everything that "outdated" lists. Works better once
+      emperor knows dependencies, because the order matters.
+
+  emperor rollback PKG                                           medium
+      Goes back to the version before the last update. Needs a stored copy of
+      the old package.
+
+
+INSTALLING
+
+  emperor install PKG PKG ...                                    small
+      Several packages in one call.
+
+  Dependencies                                                   large
+      A file "depends" in the recipe, one package per line. "emperor install"
+      installs what is missing first, and "emperor remove" warns if another
+      package still needs the one you remove.
+
+  emperor why PKG                                                small
+      Shows which installed packages need PKG. Needs dependencies.
+
+  emperor orphans                                                medium
+      Lists packages that were only installed for another one and are not needed
+      any more. Needs dependencies.
+
+  emperor pack PKG                                               medium
+      Saves a built package as one archive, so another machine can install it
+      without compiling.
+
+
+WRITING RECIPES
+
+  emperor new PKG URL                                            small
+      Creates a recipe with an example build script, downloads the source and
+      fills in the checksum.
+
+  emperor checksum PKG                                           small
+      Writes the checksum of the downloaded source into the recipe.
+
+  emperor lint PKG                                               small
+      Checks a recipe for mistakes: missing files, a checksum of the wrong
+      length, a build script that is not executable.
+
+
+COMFORT
+
+  Build log                                                      small
+      Saves the output of every build in a file, so you can read an error later.
+
+  Build time                                                     small
+      Prints how long a build took.
+
+  Conflict warning                                               medium
+      Warns before a package overwrites a file of another package.
+
+
+NEW IDEAS
+
+  Add yours here:
+
+  -
