@@ -1,0 +1,13 @@
+#!/bin/sh -e
+[ -n "$1" ] || { echo "usage: emperor owns FILE..." >&2; exit 1; }
+db=${EMPEROR_ROOT:-/moth/root}/var/db/emperor
+for file in "$@"; do
+found=
+for m in "$db"/*/manifest; do
+grep -qxF ".$file" "$m" || continue
+pkg=${m%/manifest}
+echo "$file: ${pkg##*/}"
+found=1
+done
+[ -n "$found" ] || { echo "error: no package owns $file" >&2; exit 1; }
+done

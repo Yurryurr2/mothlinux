@@ -1,20 +1,38 @@
 #!/bin/sh -e
+repo=/moth/repo
 cmd=$1
-pkg=$2
-[ -n "$pkg" ] || { echo "usage: emperor install PKG" >&2; exit 1; }
-repo=/moth/repo/$pkg
-[ -d "$repo" ] || { echo "error: no recipe for $pkg" >&2; exit 1; }
 case $cmd in
-install)
-if [ -f "$repo/sources" ]; then
-url=$(cat "$repo/sources")
+install|remove|info|files|search|owns)
+[ -n "$2" ] || { echo "usage: emperor $cmd NAME..." >&2; exit 1; } ;;
+list|outdated) ;;
+*)
+echo "usage: emperor install|remove|info|files|search|owns NAME..." >&2
+echo "       emperor list|outdated" >&2
+exit 1 ;;
+esac
+shift
+
+case $cmd in
+remove)
+for pkg in "$@"; do
+emperor-remove "$pkg"
+done
+exit 0 ;;
+install) ;;
+*) exec "emperor-$cmd" "$@" ;;
+esac
+
+for pkg in "$@"; do
+[ -d "$repo/$pkg" ] || { echo "error: no recipe for $pkg" >&2; exit 1; }
+done
+
+for pkg in "$@"; do
+if [ -f "$repo/$pkg/sources" ]; then
+url=$(cat "$repo/$pkg/sources")
 file=${url##*/}
 [ -f "/moth/sources/$file" ] || emperor-fetch "$url"
-emperor-verify "$file" "$(cat "$repo/checksums")"
+emperor-verify "$file" "$(cat "$repo/$pkg/checksums")"
 fi
 emperor-build "$pkg"
 emperor-install "$pkg"
-;;
-remove) emperor-remove "$pkg" ;;
-*) echo "error: unknown command: $cmd" >&2; exit 1 ;;
-esac
+done

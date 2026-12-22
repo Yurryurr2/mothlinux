@@ -1,0 +1,17 @@
+#!/bin/sh -e
+[ -n "$1" ] || { echo "usage: emperor info PKG..." >&2; exit 1; }
+for pkg in "$@"; do
+repo=/moth/repo/$pkg
+db=${EMPEROR_ROOT:-/moth/root}/var/db/emperor/$pkg
+[ -d "$repo" ] || { echo "error: no recipe for $pkg" >&2; exit 1; }
+echo "name:      $pkg"
+echo "version:   $(cat "$repo/version")"
+if [ -f "$repo/sources" ]; then
+echo "source:    $(cat "$repo/sources")"
+fi
+if [ -d "$db" ]; then
+echo "installed: $(cat "$db/version"), $(wc -l < "$db/manifest") files"
+else
+echo "installed: no"
+fi
+done
