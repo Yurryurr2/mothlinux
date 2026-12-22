@@ -1,0 +1,6 @@
+#!/bin/sh -e
+export CC=gcc
+./configure.sh --prefix=/usr --disable-nls --disable-history --opt=2
+make -j$(nproc)
+make DESTDIR="$1" install
+rm -f "$1/usr/bin/dc" "$1/usr/share/man/man1/dc.1"

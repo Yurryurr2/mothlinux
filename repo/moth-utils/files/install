@@ -1,0 +1,16 @@
+#!/bin/sh
+# like Gnu install, options could also come after the file names or smth
+n=$#
+opts=
+while [ "$n" -gt 0 ]; do
+a=$1
+shift
+n=$(( n - 1))
+case $a in
+-p|-v) ;;
+-*[mogt]) opts="$opts $a $1"; shift; n=$((n - 1)) ;;
+-?*) opts="$opts $a" ;;
+*) set -- "$@" "$a" ;;
+esac
+done
+exec xinstall $opts "$@"

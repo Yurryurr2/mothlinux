@@ -3,6 +3,8 @@ export KBUILD_BUILD_USER=root
 export KBUILD_BUILD_HOST=mothlinux
 export DEPMOD=true
 cp config .config
+sed -i 's/ status=none//' arch/x86/boot/Makefile
+sed -i 's/ln -fsn/ln -fs/' arch/x86/Makefile
 make olddefconfig
 make -j$(nproc)
 mkdir -p "$1/boot"
