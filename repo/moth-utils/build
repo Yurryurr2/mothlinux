@@ -1,0 +1,4 @@
+#!/bin/sh -e
+mkdir -p "$1/usr/bin"
+cp nproc "$1/usr/bin/"
+gcc -O2 -o "$1/usr/bin/resize" resize.c
