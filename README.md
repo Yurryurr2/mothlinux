@@ -183,6 +183,13 @@ MothLinux is a from-scratch, source-based distribution:
 - **Toolchain:** GCC 16.2 (C and C++), binutils 2.47
 - **Kernel:** Linux longterm (6.18)
 
+### luna
+
+luna is the first process the kernel starts (PID 1), a `sh` script of about 25 lines in `repo/luna/files/luna`:
+
+- Boot: it runs `/etc/runit/1`, then starts `runsvdir`, which supervises the services in `/var/service`. If `runsvdir` dies, luna starts it again.
+- Shutdown: `poweroff` sends it `USR1`, `reboot` sends it `INT`. luna then runs `/etc/runit/3` and turns the machine off or restarts it.
+
 MothLinux is self-hosting: its toolchain and kernel are built inside MothLinux itself. It started out on busybox and has run without it since December 2026. The `busybox` recipe is still in the repository as a fallback.
 
 ## How this was made
