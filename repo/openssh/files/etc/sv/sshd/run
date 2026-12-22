@@ -1,0 +1,6 @@
+#!/bin/sh
+exec 2>&1
+mkdir -p /var/empty
+chmod 755 /var/empty
+ssh-keygen -A || exit 1
+exec /usr/sbin/sshd -D -e

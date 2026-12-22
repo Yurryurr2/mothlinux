@@ -1,0 +1,47 @@
+SSH ON MOTHLINUX
+================
+
+The package openssh contains the client (ssh, scp, sftp, ssh-keygen) and the
+server (sshd). The server is not started unless you switch it on. It needs a
+working network.
+
+
+SWITCH THE SERVER ON
+
+  1. Allow your key. On the other computer, "ssh-keygen" creates one if you do
+     not have one yet. Put the content of its .pub file into this file:
+
+       mkdir -p /root/.ssh
+       chmod 700 /root/.ssh
+       cat your-key.pub >> /root/.ssh/authorized_keys
+
+  2. Start the service. It also starts at every boot from now on:
+
+       ln -s /etc/sv/sshd /var/service/sshd
+
+     The first start creates the keys of the server in /etc/ssh.
+
+  3. Log in from the other computer:
+
+       ssh root@ADDRESS
+
+
+PASSWORDS
+
+  root can only log in with a key, never with a password. An empty password is
+  never accepted over SSH.
+
+
+EVERYDAY USE
+
+  sv status /var/service/sshd     is it running?
+  sv restart /var/service/sshd    read /etc/ssh/sshd_config again
+  cat /var/log/sshd/current       the log
+
+
+SWITCH IT OFF
+
+  rm /var/service/sshd
+
+  runsvdir notices this within a few seconds and stops the server.
+  Do this before "emperor remove openssh".

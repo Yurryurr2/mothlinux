@@ -1,0 +1,24 @@
+#!/bin/sh -e
+./configure --prefix=/usr \
+--sysconfdir=/etc/ssh \
+--libexecdir=/usr/libexec/ssh \
+--mandir=/usr/share/man \
+--with-mantype=man \
+--with-pid-dir=/run \
+--with-privsep-path=/var/empty \
+--with-privsep-user=nobody \
+--with-default-path=/usr/bin:/bin:/usr/sbin:/sbin \
+--with-ldflags=-s \
+--disable-strip \
+--disable-lastlog \
+--disable-utmp \
+--disable-utmpx \
+--disable-wtmp \
+--disable-wtmpx
+make -j$(nproc)
+make DESTDIR="$1" install-nokeys
+rm "$1/usr/libexec/ssh/ssh-keysign" "$1/usr/share/man/man8/ssh-keysign.8"
+mkdir -p "$1/etc/sv/sshd/log"
+cp etc/sv/sshd/run "$1/etc/sv/sshd/run"
+cp etc/sv/sshd/log/run "$1/etc/sv/sshd/log/run"
+chmod 755 "$1/etc/sv/sshd/run" "$1/etc/sv/sshd/log/run"
