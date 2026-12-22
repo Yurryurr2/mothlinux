@@ -1,11 +1,13 @@
-#!/bin/sh -e 
+#!/bin/sh -e
 root=${EMPEROR_ROOT:-/moth/root}
 [ -n "$1" ] || { echo "usage: emperor install PKG" >&2; exit 1; }
 [ -d "/moth/pkg/$1" ] || { echo "error: $1 is not built yet" >&2; exit 1; }
-mkdir -p "$root/var/db/emperor/$1"
+db=$root/var/db/emperor/$1
+mkdir -p "$db"
 cd "/moth/pkg/$1"
-find . ! -type d > "$root/var/db/emperor/$1/manifest"
-cp -a --remove-destination . $root/ 
-cp "/moth/repo/$1/version" "$root/var/db/emperor/$1/version"
+find . ! -type d > "$db/manifest"
+IFS='
+'
+tar -c -f - $(cat "$db/manifest") | tar -x -f - -C "$root"
+cp "/moth/repo/$1/version" "$db/version"
 echo "OK: $1 installed"
-
