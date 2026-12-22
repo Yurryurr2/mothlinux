@@ -1,4 +1,7 @@
 #!/bin/sh -e
 mkdir -p "$1/usr/bin"
-cp nproc install egrep fgrep realpath poweroff reboot install "$1/usr/bin/"
+cp nproc install egrep fgrep realpath poweroff reboot keymap "$1/usr/bin/"
 gcc -O2 -o "$1/usr/bin/resize" resize.c
+gcc -O2 -o "$1/usr/bin/setkeys" setkeys.c
+mkdir -p "$1/usr/share/keymaps"
+cp keymaps/de keymaps/us "$1/usr/share/keymaps/"
