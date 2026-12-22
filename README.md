@@ -196,12 +196,16 @@ MothLinux is a from-scratch, source-based distribution:
 
 - **libc:** musl
 - **Base tools:** [sbase](https://git.suckless.org/sbase/) and [ubase](https://git.suckless.org/ubase/) from suckless, plus GNU sed, findutils, gawk, diffutils and patch
-- **Own tools:** moth-utils (`nproc`, `resize`, `install`, `realpath`, `poweroff`, `reboot`, ...)
+- **Own tools:** moth-utils (`nproc`, `resize`, `install`, `realpath`, `poweroff`, `reboot`, `keymap`, ...)
 - **Shell:** oksh, also as `/bin/sh`
 - **Init:** luna, a small PID 1 written in `sh`. runit supervises the services and stays installed as a fallback init (kernel parameter `init=/sbin/runit-init`)
 - **Package manager:** emperor
 - **Toolchain:** GCC 16.2 (C and C++), binutils 2.47
 - **Kernel:** Linux longterm (6.18)
+
+### keymap
+
+`keymap de` or `keymap us` switches the keyboard layout of the text console and saves the choice in `/etc/keymap`, which is loaded again at boot. It has no effect on a serial console, where the terminal on the other side decides. The layouts are plain text files in `/usr/share/keymaps`: one line per key, with the key number and the characters for the key alone, with Shift and with AltGr.
 
 ### luna
 
@@ -214,7 +218,7 @@ MothLinux is self-hosting: its toolchain and kernel are built inside MothLinux i
 
 ## How this was made
 
-MothLinux is a learning project. All emperor scripts and recipes were typed in by hand, step by step, with Claude (an AI assistant by Anthropic) acting as a tutor: explaining each step and suggesting the code.
+MothLinux is a learning project. Nearly all emperor scripts and recipes were typed in by hand, step by step, with Claude (an AI assistant by Anthropic) acting as a tutor: explaining each step and suggesting the code.
 
 The README was drafted by Claude, because I was genuinely too lazy to write it myself.
 

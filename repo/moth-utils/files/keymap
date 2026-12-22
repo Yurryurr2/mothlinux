@@ -1,0 +1,8 @@
+#!/bin/sh -e
+maps=/usr/share/keymaps
+if [ ! -f "$maps/$1" ]; then
+    echo "usage: keymap LAYOUT, available:" $(ls "$maps") >&2
+    exit 1
+fi
+setkeys < "$maps/$1"
+echo "$1" > /etc/keymap

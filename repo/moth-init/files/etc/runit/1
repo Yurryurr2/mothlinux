@@ -11,3 +11,6 @@ mount -o remount,rw /
 hostname "$(cat /etc/hostname)"
 touch /etc/runit/stopit
 chmod 0 /etc/runit/stopit
+if [ -f /etc/keymap ]; then
+    keymap "$(cat /etc/keymap)"
+fi
