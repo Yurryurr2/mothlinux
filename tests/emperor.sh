@@ -6,6 +6,8 @@
 # Needs root and no network. Installs into a temporary directory, so the
 # running system is not touched. Exits with 1 if a test fails.
 # GAP marks things emperor is known not to do yet. They do not count as failed.
+# The commands list, search, info, files, owns and outdated are only tested if
+# this version of emperor has them.
 
 PATH=/moth/bin:$PATH
 EMPEROR_ROOT=${TMPDIR:-/tmp}/emperor-test.$$
@@ -47,6 +49,11 @@ gap() { # NAME CONDITION
 	fi
 }
 works() { "$@" > "$log" 2>&1; }
+says() { # LINE COMMAND...: the command works and prints exactly this line
+	line=$1
+	shift
+	works "$@" && grep -qxF "$line" "$log"
+}
 recipe() { # PKG VERSION, build script on stdin
 	mkdir -p "/moth/repo/$1"
 	echo "$2" > "/moth/repo/$1/version"
@@ -56,6 +63,12 @@ recipe() { # PKG VERSION, build script on stdin
 
 cleanup
 mkdir -p "$R" /moth/sources /moth/build /moth/pkg || exit 1
+lookups=
+[ -f /moth/bin/emperor-list ] && lookups=1
+
+if [ "$lookups" ]; then
+	gap "list prints nothing on an empty system" 'works emperor list && [ ! -s "$log" ]'
+fi
 
 # install
 recipe $A 1 <<'EOF'
@@ -97,6 +110,27 @@ check "files are updated" '[ "$(cat "$R/usr/bin/a")" = two ]'
 check "new version is recorded" '[ "$(cat "$R/var/db/emperor/$A/version")" = 2 ]'
 gap "old files are removed" '[ "$(cat "$R/usr/bin/a")" = two ] && [ ! -e "$R/usr/bin/gone" ]'
 gap "changed settings in /etc are kept" '[ "$(cat "$R/etc/a.conf")" = mine ]'
+
+# looking things up
+if [ "$lookups" ]; then
+	check "list shows the version" 'says "$A 2" emperor list'
+	check "search finds a recipe" 'says "$A 2" emperor search test-a'
+	check "search without a match fails" '! works emperor search zz-test-none'
+	check "info shows the installed version" 'works emperor info $A && grep -q "^installed: 2," "$log"'
+	check "info shows what is not installed" 'works emperor info $B && grep -q "^installed: no$" "$log"'
+	check "info on an unknown package fails" '! works emperor info zz-test-none'
+	check "files lists full paths" 'says /usr/bin/a emperor files $A'
+	check "files of a missing package fails" '! works emperor files $B'
+	check "owns finds the package" 'says "/usr/bin/a: $A" emperor owns /usr/bin/a'
+	check "owns on an unknown file fails" '! works emperor owns /usr/bin/zz-test-none'
+	check "outdated is quiet if nothing changed" 'works emperor outdated && [ ! -s "$log" ]'
+	echo 3 > "/moth/repo/$A/version"
+	check "outdated shows a new version" 'says "$A 2 -> 3" emperor outdated'
+	echo 2 > "/moth/repo/$A/version"
+	check "a typo stops before anything is built" '! works emperor install $B zz-test-none && [ ! -e "/moth/pkg/$B" ]'
+	check "install several packages" 'works emperor install $B $A && says "$B 1" emperor list && says "$A 2" emperor list'
+	works emperor remove $B
+fi
 
 # remove
 check "install a second package" 'works emperor install $B'
