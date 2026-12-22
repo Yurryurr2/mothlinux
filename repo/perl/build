@@ -8,3 +8,4 @@
 -Ud_eaccess
 make -j$(nproc)
 make DESTDIR="$1" install
+rm -f "$1"/*.0
