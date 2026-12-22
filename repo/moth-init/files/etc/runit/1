@@ -8,6 +8,6 @@ mkdir -p /dev/pts /dev/shm
 mount -t devpts devpts /dev/pts
 mount -t tmpfs run /run
 mount -o remount,rw /
-hostname -F /etc/hostname
+hostname "$(cat /etc/hostname)"
 touch /etc/runit/stopit
 chmod 0 /etc/runit/stopit

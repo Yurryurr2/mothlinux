@@ -1,3 +1,2 @@
 #!/bin/sh
-exec getty -L 115200 ttyS0 xterm-256color
-
+exec getty /dev/ttyS0 xterm-256color

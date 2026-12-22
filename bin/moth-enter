@@ -10,5 +10,5 @@ TERM="$TERM" \
 PATH=/moth/bin:/usr/bin:/bin:/bin:/usr/sbin:/sbin \
 EMPEROR_ROOT=/ \
 PS1='MOTH:\w\$ ' \
-/bin/sh || true
+/bin/oksh || true
 umount "$root/proc" "$root/dev" "$root/moth"

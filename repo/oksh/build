@@ -2,3 +2,4 @@
 ./configure --prefix=/usr --bindir=/bin --enable-small
 make -j$(nproc)
 make DESTDIR="$1" install
+ln -s oksh "$1/bin/sh"
