@@ -216,7 +216,7 @@ MothLinux is self-hosting: its toolchain and kernel are built inside MothLinux i
 
 MothLinux is a learning project. All emperor scripts and recipes were typed in by hand, step by step, with Claude (an AI assistant by Anthropic) acting as a tutor: explaining each step and suggesting the code.
 
-The README was drafted by Claude, because I was honestly too lazy to write it myself.
+The README was drafted by Claude, because I was genuienly too lazy to write it myself.
 
 ## License
 
