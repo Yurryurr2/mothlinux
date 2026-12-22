@@ -1,6 +1,6 @@
 # emperor
 
-**emperor** is the package manager of [MothLinux](#about-mothlinux), a small source-based Linux distribution built on musl, sbase/ubase and runit.
+**emperor** is the package manager of [MothLinux](#about-mothlinux), a small source-based Linux distribution built on musl, sbase/ubase and its own init, luna.
 
 emperor is written in plain POSIX `sh`. It is a handful of tiny scripts, each doing one job, chained together by a main command. Recipes and the package database are plain text files. The design follows the Unix philosophy and is inspired by [KISS Linux](https://kisslinux.github.io/)'s `kiss`.
 
@@ -109,7 +109,7 @@ emperor-remove PKG
 
 Reads the package's `manifest`, deletes those files and symlinks from the target system, and then removes the package's database entry. Files that another installed package also lists are kept. Directories are kept too, because other packages may still use them. `EMPEROR_ROOT` works the same way as for `emperor-install`.
 
-Removing core packages (`musl`, `sbase`, `ubase`, `oksh`, `baselayout`, `moth-init`, `runit`) leaves the system unusable.
+Removing core packages (`musl`, `sbase`, `ubase`, `oksh`, `baselayout`, `moth-init`, `luna`, `runit`) leaves the system unusable.
 
 ### moth-enter
 
@@ -167,7 +167,6 @@ make DESTDIR="$1" install
 - Dependencies between packages
 - Create the work directories automatically
 - Clean up old files when a package is upgraded
-- luna, an own init (PID 1) written in `sh`, with runit still supervising the services
 - Network tools
 - Installation on real hardware, by hand from a stage tarball
 
@@ -179,10 +178,17 @@ MothLinux is a from-scratch, source-based distribution:
 - **Base tools:** [sbase](https://git.suckless.org/sbase/) and [ubase](https://git.suckless.org/ubase/) from suckless, plus GNU sed, findutils, gawk, diffutils and patch
 - **Own tools:** moth-utils (`nproc`, `resize`, `install`, `realpath`, `poweroff`, `reboot`, ...)
 - **Shell:** oksh, also as `/bin/sh`
-- **Init:** runit
+- **Init:** luna, a small PID 1 written in `sh`. runit supervises the services and stays installed as a fallback init (kernel parameter `init=/sbin/runit-init`)
 - **Package manager:** emperor
 - **Toolchain:** GCC 16.2 (C and C++), binutils 2.47
 - **Kernel:** Linux longterm (6.18)
+
+### luna
+
+luna is the first process the kernel starts (PID 1), a `sh` script of about 25 lines in `repo/luna/files/luna`:
+
+- Boot: it runs `/etc/runit/1`, then starts `runsvdir`, which supervises the services in `/var/service`. If `runsvdir` dies, luna starts it again.
+- Shutdown: `poweroff` sends it `USR1`, `reboot` sends it `INT`. luna then runs `/etc/runit/3` and turns the machine off or restarts it.
 
 MothLinux is self-hosting: its toolchain and kernel are built inside MothLinux itself. It started out on busybox and has run without it since December 2026. The `busybox` recipe is still in the repository as a fallback.
 
