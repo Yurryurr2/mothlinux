@@ -1,0 +1,10 @@
+#!/bin/sh -e
+./Configure -des \
+-Dprefix=/usr \
+-Dvendorprefix=/usr \
+-Dman1dir=none \
+-Dman3dir=none \
+-Uusenm \
+-Ud_eaccess
+make -j$(nproc)
+make DESTDIR="$1" install

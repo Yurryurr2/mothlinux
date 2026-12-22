@@ -1,0 +1,18 @@
+#!/bin/sh -e
+export CFLAGS="-O2 -Wno-error"
+: > lib/color.c
+: > lib/printversion.c
+./configure \
+--prefix=/usr \
+--disable-nls \
+--disable-debuginfod \
+--disable-libdebuginfod \
+--without-bzlib \
+--without-lzma \
+--without-zstd \
+ac_cv_search_argp_parse="none required" \
+ac_cv_search_fts_close="none required" \
+ac_cv_search__obstack_free="none required"
+make -C lib
+make -C libelf
+make -C libelf DESTDIR="$1" install
