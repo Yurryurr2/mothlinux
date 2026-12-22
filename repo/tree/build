@@ -1,0 +1,3 @@
+#!/bin/sh -e
+make CC=gcc -j$(nproc)
+make PREFIX="$1/usr" MANDIR="$1/usr/share/man" install
