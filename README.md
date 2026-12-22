@@ -21,7 +21,7 @@ Every package goes through four steps:
 fetch  ->  verify  ->  build  ->  install
 ```
 
-`emperor install PKG` runs all four in order. Every script runs with `sh -e`, so the chain stops at the first error. A package whose checksum does not match is never built.
+`emperor install PKG` runs all four in order. Every step ends with an error status when something goes wrong, so the chain stops at the first error. A package whose checksum does not match is never built.
 
 ## Commands
 
@@ -29,7 +29,7 @@ fetch  ->  verify  ->  build  ->  install
 | --- | --- |
 | `emperor install PKG` | Runs fetch (if needed), verify, build and install for `PKG` |
 | `emperor remove PKG` | Removes an installed package |
-| `emperor-fetch URL` | Downloads `URL` into the current directory |
+| `emperor-fetch URL` | Downloads `URL` into `/moth/sources` |
 | `emperor-verify FILE SHA256` | Checks that `FILE` has the expected SHA256 checksum |
 | `emperor-build PKG` | Builds `PKG` from its recipe into a staging directory |
 | `emperor-install PKG` | Copies a built package into the target system and records it |
@@ -50,7 +50,7 @@ The main command. It reads the first argument and dispatches to the matching hel
 emperor-fetch URL
 ```
 
-Downloads a file with `curl -fLO`:
+Downloads a file into `/moth/sources` with `curl -fLO`:
 
 - `-L` follows redirects to mirrors.
 - `-O` keeps the original file name.
@@ -101,6 +101,11 @@ The target system is `/moth/root`, unless `EMPEROR_ROOT` is set. Inside MothLinu
 
 Installing a new version does not delete files that only the old version had.
 
+Known gaps:
+
+- **Empty directories are not created.** Only files and symlinks are copied, so on a fresh target system directories such as `/proc`, `/dev` and `/tmp` are missing and have to be created by hand.
+- **Settings are overwritten.** Installing `baselayout` again replaces `/etc/passwd`, `/etc/shadow` and the other files it owns. The root password is empty again afterwards.
+
 ### emperor-remove
 
 ```sh
@@ -148,7 +153,10 @@ A recipe is a directory `/moth/repo/PKG` with a few plain text files:
 ./configure --prefix=/usr
 make
 make DESTDIR="$1" install
+rm -f "$1/usr/share/info/dir"
 ```
+
+The last line removes the shared index of the info pages. Several packages would install their own copy of it and overwrite each other's.
 
 ## Directory layout
 
@@ -166,9 +174,10 @@ make DESTDIR="$1" install
 
 - Dependencies between packages
 - Create the work directories automatically
+- Create empty directories and keep changed settings in `/etc` when installing
 - Clean up old files when a package is upgraded
 - Network tools
-- Installation on real hardware, by hand from a stage tarball
+- Installation on real hardware, by hand from a stage tarball (the kernel config still lacks NVMe support)
 
 ## About MothLinux
 
