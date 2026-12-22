@@ -1,0 +1,4 @@
+#!/bin/sh -e
+mkdir -p "$1/sbin"
+cp luna "$1/sbin/luna"
+chmod 755 "$1/sbin/luna"

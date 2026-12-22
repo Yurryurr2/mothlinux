@@ -1,7 +1,7 @@
 #!/bin/sh
 PATH=/usr/bin:/usr/sbin:/bin:/sbin
 echo "Moth: stage 3, shutting down..."
-sv -w 10 force-stop /var/service/*
+sv -w 3 force-stop /var/service/*
 sv exit /var/service/*
 killall5 -s TERM
 sleep 2
