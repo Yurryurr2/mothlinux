@@ -1,6 +1,7 @@
 #!/bin/sh -e
 export KBUILD_BUILD_USER=root
 export KBUILD_BUILD_HOST=mothlinux
+export DEPMOD=true
 cp config .config
 make olddefconfig
 make -j$(nproc)
