@@ -1,10 +1,10 @@
 # emperor
 
-**emperor** is the package manager of [MothLinux](#about-mothlinux), a small source-based Linux distribution built on musl, busybox and runit.
+**emperor** is the package manager of [MothLinux](#about-mothlinux), a small source-based Linux distribution built on musl, sbase/ubase and runit.
 
 emperor is written in plain POSIX `sh`. It is a handful of tiny scripts, each doing one job, chained together by a main command. Recipes and the package database are plain text files. The design follows the Unix philosophy and is inspired by [KISS Linux](https://kisslinux.github.io/)'s `kiss`.
 
-> **Status:** prototype. emperor works, but it has no dependency handling yet and expects a fixed directory layout under `/moth`.
+> **Status:** prototype. MothLinux builds itself, including its kernel and compiler, and boots in QEMU. It has not been installed on real hardware yet, there is no installer, and root has no password. emperor has no dependency handling yet and expects a fixed directory layout under `/moth`.
 
 ## Quick start
 
@@ -34,6 +34,7 @@ fetch  ->  verify  ->  build  ->  install
 | `emperor-build PKG` | Builds `PKG` from its recipe into a staging directory |
 | `emperor-install PKG` | Copies a built package into the target system and records it |
 | `emperor-remove PKG` | Deletes the files of an installed package |
+| `moth-enter` | Opens a shell inside the target system |
 
 ### emperor
 
@@ -55,7 +56,11 @@ Downloads a file with `curl -fLO`:
 - `-O` keeps the original file name.
 - `-f` treats HTTP errors such as 404 as failures instead of saving an error page.
 
+URLs of the form `git+URL#COMMIT` are fetched with git instead. emperor clones the repository, packs exactly that commit with `git archive` and stores the result in `/moth/sources`, named after the part following the last `/` (for example `sbase#52f075d1...`). sbase and ubase use this, because their last release is very old.
+
 On failure it exits with status 1.
+
+MothLinux itself has no `curl` or `git` yet, so sources are currently downloaded on the host system before building inside Moth.
 
 ### emperor-verify
 
@@ -73,7 +78,7 @@ emperor-build PKG
 
 1. Checks that `/moth/repo/PKG` exists.
 2. Deletes and recreates `/moth/build/PKG` and `/moth/pkg/PKG`, so every build starts clean.
-3. If the recipe has `sources`, extracts the archive from `/moth/sources` with `tar --strip-components=1`.
+3. If the recipe has `sources`, unpacks the archive from `/moth/sources`. The file extension decides between `gzip`, `xz`, `bzip2` and no compression. The archive must contain a single top-level directory, which becomes the build directory.
 4. If the recipe has a `files/` directory, copies its contents into the build directory.
 5. Changes into the build directory and runs the recipe's `build` script with `/moth/pkg/PKG` as `$1`.
 
@@ -86,11 +91,15 @@ emperor-install PKG
 ```
 
 1. Checks that `/moth/pkg/PKG` exists (the package was built).
-2. Writes the list of all files and symlinks of the package to `/moth/root/var/db/emperor/PKG/manifest`. Directories are left out because packages share them.
-3. Copies the package into `/moth/root` with `cp -a --remove-destination`.
-4. Saves the version to `/moth/root/var/db/emperor/PKG/version`.
+2. Writes the list of all files and symlinks of the package to `/var/db/emperor/PKG/manifest` in the target system. Directories are left out because packages share them.
+3. Copies the listed files into the target system through a `tar` pipe.
+4. Saves the version to `/var/db/emperor/PKG/version`.
 
-`--remove-destination` matters: without it, `cp` would write *through* an existing symlink. When a real program replaces a busybox applet link (for example runit's `sv`), plain `cp` would overwrite the busybox binary itself.
+The target system is `/moth/root`, unless `EMPEROR_ROOT` is set. Inside MothLinux it is set to `/`.
+
+`tar` replaces an existing file or symlink instead of writing *through* it. This matters when a package takes over a path that used to be a symlink to another program.
+
+Installing a new version does not delete files that only the old version had.
 
 ### emperor-remove
 
@@ -98,9 +107,17 @@ emperor-install PKG
 emperor-remove PKG
 ```
 
-Reads `/moth/root/var/db/emperor/PKG/manifest`, deletes exactly those files and symlinks from `/moth/root`, and then removes `/moth/root/var/db/emperor/PKG`. Directories are kept because other packages may still use them.
+Reads the package's `manifest`, deletes those files and symlinks from the target system, and then removes the package's database entry. Files that another installed package also lists are kept. Directories are kept too, because other packages may still use them. `EMPEROR_ROOT` works the same way as for `emperor-install`.
 
-Removing core packages (`musl`, `busybox`, `baselayout`, `moth-init`) leaves the system unusable.
+Removing core packages (`musl`, `sbase`, `ubase`, `oksh`, `baselayout`, `moth-init`, `runit`) leaves the system unusable.
+
+### moth-enter
+
+```sh
+moth-enter
+```
+
+Mounts `/moth`, `/dev` and `/proc` into `/moth/root`, opens a shell there with a clean environment and `EMPEROR_ROOT=/`, and unmounts everything when you exit. Packages built in this shell are built by MothLinux's own toolchain. It needs root.
 
 ## Recipes
 
@@ -110,7 +127,7 @@ A recipe is a directory `/moth/repo/PKG` with a few plain text files:
 | --- | --- | --- | --- |
 | `version` | yes | Version, one line | `2.3.1` |
 | `build` | yes | Executable `sh` script that installs into `$1` | `make DESTDIR="$1" install` |
-| `sources` | no | Download URL of the source archive | `https://smarden.org/runit/runit-2.3.1.tar.gz` |
+| `sources` | no | Download URL of the source archive, or `git+URL#COMMIT` | `https://smarden.org/runit/runit-2.3.1.tar.gz` |
 | `checksums` | with `sources` | SHA256 of the archive (64 hex characters) | `634f23c8...6fe9` |
 | `files/` | no | Extra files copied into the build directory | `files/etc/passwd` |
 
@@ -142,24 +159,32 @@ make DESTDIR="$1" install
 | `/moth/sources` | Downloaded source archives |
 | `/moth/build/PKG` | Build directory (unpacked sources) |
 | `/moth/pkg/PKG` | Staging directory with the built package |
-| `/moth/root` | The target MothLinux system |
+| `/moth/root` | The target MothLinux system (default for `EMPEROR_ROOT`) |
 | `/moth/root/var/db/emperor/PKG` | Installed package database (`manifest`, `version`), inside the target system so Moth itself knows what is installed |
 
 ## Roadmap
 
 - Dependencies between packages
 - Create the work directories automatically
-- Configurable target root instead of a fixed `/moth/root`
+- Clean up old files when a package is upgraded
+- luna, an own init (PID 1) written in `sh`, with runit still supervising the services
+- Network tools
+- Installation on real hardware, by hand from a stage tarball
 
 ## About MothLinux
 
 MothLinux is a from-scratch, source-based distribution:
 
 - **libc:** musl
-- **Base tools:** busybox
+- **Base tools:** [sbase](https://git.suckless.org/sbase/) and [ubase](https://git.suckless.org/ubase/) from suckless, plus GNU sed, findutils, gawk, diffutils and patch
+- **Own tools:** moth-utils (`nproc`, `resize`, `install`, `realpath`, `poweroff`, `reboot`, ...)
+- **Shell:** oksh, also as `/bin/sh`
 - **Init:** runit
 - **Package manager:** emperor
+- **Toolchain:** GCC 16.2 (C and C++), binutils 2.47
 - **Kernel:** Linux longterm (6.18)
+
+MothLinux is self-hosting: its toolchain and kernel are built inside MothLinux itself. It started out on busybox and has run without it since December 2026. The `busybox` recipe is still in the repository as a fallback.
 
 ## How this was made
 
@@ -169,4 +194,4 @@ The README was drafted by Claude, because I was honestly too lazy to write it my
 
 ## License
 
-MIT, see [LICENSE](LICENSE). This covers emperor, the recipes and the MothLinux branding. The software the recipes download (Linux, musl, busybox, runit, ...) keeps its own license.
+MIT, see [LICENSE](LICENSE). This covers emperor, the recipes and the MothLinux branding. The software the recipes download (Linux, musl, GCC, sbase, runit, ...) keeps its own license.
