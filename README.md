@@ -11,6 +11,7 @@ emperor is written in plain POSIX `sh`. It is a handful of tiny scripts, each do
 ```sh
 emperor install hello     # fetch, verify, build and install a package
 emperor remove hello      # remove it again
+emperor list              # show installed packages
 ```
 
 ## How it works
@@ -27,8 +28,14 @@ fetch  ->  verify  ->  build  ->  install
 
 | Command | What it does |
 | --- | --- |
-| `emperor install PKG` | Runs fetch (if needed), verify, build and install for `PKG` |
-| `emperor remove PKG` | Removes an installed package |
+| `emperor install PKG...` | Runs fetch (if needed), verify, build and install for each `PKG` |
+| `emperor remove PKG...` | Removes installed packages |
+| `emperor list` | Lists the installed packages with their versions |
+| `emperor outdated` | Lists installed packages whose recipe has a different version |
+| `emperor search WORD` | Lists the recipes with `WORD` in their name |
+| `emperor info PKG...` | Shows the version, source and install state of a package |
+| `emperor files PKG...` | Lists the files of an installed package |
+| `emperor owns FILE...` | Shows which package a file belongs to (full path, for example `/sbin/init`) |
 | `emperor-fetch URL` | Downloads `URL` into `/moth/sources` |
 | `emperor-verify FILE SHA256` | Checks that `FILE` has the expected SHA256 checksum |
 | `emperor-build PKG` | Builds `PKG` from its recipe into a staging directory |
@@ -42,7 +49,11 @@ The main command. It reads the first argument and dispatches to the matching hel
 
 - `install`: if the recipe has a `sources` file and the archive is not yet in `/moth/sources`, it calls `emperor-fetch`. Then it runs `emperor-verify`, `emperor-build` and `emperor-install`.
 - Recipes without a `sources` file (for example `baselayout`) skip fetch and verify.
-- `remove`: hands over to `emperor-remove`.
+- `install` takes several packages. It first checks that every recipe exists, so a typo stops it before anything is built.
+- `remove`: runs `emperor-remove` for each package.
+- `list`, `outdated`, `search`, `info`, `files` and `owns` hand over to the helper of the same name, for example `emperor-list`.
+
+`outdated` compares with the recipes in `/moth/repo`. It does not look for new releases on the internet.
 
 ### emperor-fetch
 
