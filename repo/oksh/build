@@ -1,0 +1,4 @@
+#!/bin/sh -e
+./configure --prefix=/usr --bindir=/bin --enable-small
+make -j$(nproc)
+make DESTDIR="$1" install

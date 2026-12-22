@@ -1,0 +1,6 @@
+#!/bin/sh -e
+make CC=gcc
+mkdir -p "$1/usr/bin"
+cp bzip2 "$1/usr/bin/"
+ln -s bzip2 "$1/usr/bin/bunzip2"
+ln -s bzip2 "$1/usr/bin/bzcat"
