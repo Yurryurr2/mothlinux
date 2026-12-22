@@ -1,0 +1,8 @@
+#!/bin/sh -e
+make CC=gcc PREFIX=/usr -j$(nproc)
+make CC=gcc PREFIX=/usr DESTDIR="$1" install
+cd "$1/usr"
+rm -f bin/bc share/man/man1/bc.1 bin/make bin/cmp bin/strings share/man/man1/cmp.1 share/man/man1/strings.1
+ln -s xinstall bin/install
+ln -s test bin/[
+

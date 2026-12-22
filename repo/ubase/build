@@ -1,0 +1,5 @@
+#!/bin/sh -e
+make PREFIX=/usr -j$(nproc)
+make PREFIX=/usr DESTDIR="$1" install
+cd "$1/usr"
+rm -f bin/dd bin/mknod bin/clear share/man/man1/dd.1 share/man/man1/mknod.1 share/man/man1/clear.1
