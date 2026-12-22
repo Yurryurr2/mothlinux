@@ -1,0 +1,11 @@
+#!/bin/sh -e
+./bootstrap \
+--prefix=/usr \
+--parallel=$(nproc) \
+--system-zlib \
+-- \
+-DBUILD_CursesDialog=OFF \
+-DBUILD_TESTING=OFF
+make -j$(nproc)
+make DESTDIR="$1" install
+rm -rf "$1/usr/doc" "$1"/usr/share/cmake*/Help
