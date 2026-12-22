@@ -1,5 +1,11 @@
 #!/bin/sh -e
 root=/moth/root
+if grep -q " $root/" /proc/mounts; then
+echo "error: something is still mounted in $root, is another moth-enter open?" >&2
+exit 1
+fi
+trap 'umount "$root/proc" "$root/dev" "$root/moth"' EXIT
+trap 'exit 1' HUP INT TERM
 mkdir -p "$root/moth"
 mount --bind /moth "$root/moth"
 mount --bind /dev "$root/dev"
@@ -11,4 +17,3 @@ PATH=/moth/bin:/usr/bin:/bin:/bin:/usr/sbin:/sbin \
 EMPEROR_ROOT=/ \
 PS1='MOTH:\w\$ ' \
 /bin/oksh || true
-umount "$root/proc" "$root/dev" "$root/moth"
