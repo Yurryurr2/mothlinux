@@ -1,0 +1,6 @@
+#!/bin/sh -e
+./configure --prefix=/usr --with-shared --without-debug --without-ada --without-cxx-binding --without-tests --enable-widec --enable-overwrite --enable-pc-files --with-pkg-config-libdir=/usr/lib/pkgconfig
+make -j$(nproc)
+make DESTDIR="$1" install
+for l in ncurses form panel menu; do ln -s lib${l}w.so "$1/usr/lib/lib$l.so"; done
+ln -s libncursesw.so "$1/usr/lib/libcurses.so"
