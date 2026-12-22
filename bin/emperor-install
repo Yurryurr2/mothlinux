@@ -1,13 +1,80 @@
 #!/bin/sh -e
 root=${EMPEROR_ROOT:-/moth/root}
-[ -n "$1" ] || { echo "usage: emperor install PKG" >&2; exit 1; }
-[ -d "/moth/pkg/$1" ] || { echo "error: $1 is not built yet" >&2; exit 1; }
-db=$root/var/db/emperor/$1
+pkg=$1
+[ -n "$pkg" ] || { echo "usage: emperor-install PKG" >&2; exit 1; }
+[ -d "/moth/pkg/$pkg" ] || { echo "error: $pkg is not built yet" >&2; exit 1; }
+umask 022
+alldb=$root/var/db/emperor
+db=$alldb/$pkg
 mkdir -p "$db"
-cd "/moth/pkg/$1"
-find . ! -type d > "$db/manifest"
-IFS='
+cd "/moth/pkg/$pkg"
+
+sum() { sha256sum < "$1" | cut -d' ' -f1; }
+
+# directories: create missing ones, and apply special modes (/tmp, /root)
+find . -type d | while IFS= read -r d; do
+	mode=$(ls -ld "$d" | sed 's/^d\(...\)\(...\)\(...\).*/u=\1,g=\2,o=\3/;s/-//g;s/s/xs/g;s/t$/x,+t/')
+	if [ ! -d "$root/$d" ]; then
+		mkdir -p "$root/$d"
+	elif [ "$mode" = "u=rwx,g=rx,o=rx" ]; then
+		continue
+	fi
+	chmod "$mode" "$root/$d"
+done
+
+# files: everything is copied, except files in /etc that the user has changed
+find . ! -type d > "$db/manifest.new"
+: > "$db/copy"
+: > "$db/conf.new"
+while IFS= read -r f; do
+	case $f in
+	./etc/*)
+		if [ -f "$f" ] && [ ! -L "$f" ]; then
+			new=$(sum "$f")
+			echo "$new  $f" >> "$db/conf.new"
+			if [ -f "$root/$f" ]; then
+				cur=$(sum "$root/$f")
+				if [ "$cur" != "$new" ] && ! grep -qxF "$cur  $f" "$db/conf" 2>/dev/null; then
+					if ! grep -qxF "$new  $f" "$db/conf" 2>/dev/null; then
+						cp -p "$f" "$root/$f.new"
+						echo "note: kept your ${f#.}, new version is ${f#.}.new"
+					fi
+					continue
+				fi
+			fi
+		fi
+		;;
+	esac
+	printf '%s\n' "$f" >> "$db/copy"
+done < "$db/manifest.new"
+
+if [ -s "$db/copy" ]; then
+	(
+		set -f
+		IFS='
 '
-tar -c -f - $(cat "$db/manifest") | tar -x -f - -C "$root"
-cp "/moth/repo/$1/version" "$db/version"
-echo "OK: $1 installed"
+		tar -c -f - $(cat "$db/copy") | tar -x -f - -C "$root"
+	)
+fi
+while IFS= read -r f; do
+	[ -e "$root/$f" ] || [ -L "$root/$f" ] || { echo "error: $f was not copied" >&2; exit 1; }
+done < "$db/copy"
+
+# upgrade: delete files the old version had and the new one does not
+if [ -f "$db/manifest" ]; then
+	while IFS= read -r f; do
+		case $f in ./etc/*) continue ;; esac
+		grep -qxF "$f" "$db/manifest.new" && continue
+		for m in "$alldb"/*/manifest; do
+			[ "$m" = "$db/manifest" ] && continue
+			grep -qxF "$f" "$m" && continue 2
+		done
+		rm -f "$root/$f"
+	done < "$db/manifest"
+fi
+
+mv "$db/manifest.new" "$db/manifest"
+mv "$db/conf.new" "$db/conf"
+rm -f "$db/copy"
+cp "/moth/repo/$pkg/version" "$db/version"
+echo "OK: $pkg installed"

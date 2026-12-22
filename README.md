@@ -91,20 +91,15 @@ emperor-install PKG
 ```
 
 1. Checks that `/moth/pkg/PKG` exists (the package was built).
-2. Writes the list of all files and symlinks of the package to `/var/db/emperor/PKG/manifest` in the target system. Directories are left out because packages share them.
-3. Copies the listed files into the target system through a `tar` pipe.
-4. Saves the version to `/var/db/emperor/PKG/version`.
+2. Creates the directories of the package, including empty ones, and applies special modes such as `1777` for `/tmp`.
+3. Copies the files and symlinks into the target system through a `tar` pipe. Files in `/etc` that you changed are kept, and the new version is saved next to them as `FILE.new`.
+4. On an update, deletes files that only the old version had. Files in `/etc` and files that another package also lists stay.
+5. Writes the list of all files and symlinks to `/var/db/emperor/PKG/manifest` in the target system, the version to `version` and the checksums of the shipped `/etc` files to `conf`. Directories are not listed because packages share them.
 
 The target system is `/moth/root`, unless `EMPEROR_ROOT` is set. Inside MothLinux it is set to `/`.
 
 `tar` replaces an existing file or symlink instead of writing *through* it. This matters when a package takes over a path that used to be a symlink to another program.
 
-Installing a new version does not delete files that only the old version had.
-
-Known gaps:
-
-- **Empty directories are not created.** Only files and symlinks are copied, so on a fresh target system directories such as `/proc`, `/dev` and `/tmp` are missing and have to be created by hand.
-- **Settings are overwritten.** Installing `baselayout` again replaces `/etc/passwd`, `/etc/shadow` and the other files it owns. The root password is empty again afterwards.
 
 ### emperor-remove
 
@@ -174,8 +169,6 @@ The last line removes the shared index of the info pages. Several packages would
 
 - Dependencies between packages
 - Create the work directories automatically
-- Create empty directories and keep changed settings in `/etc` when installing
-- Clean up old files when a package is upgraded
 - Network tools
 - Installation on real hardware, by hand from a stage tarball (the kernel config still lacks NVMe support)
 
