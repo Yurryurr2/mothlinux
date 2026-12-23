@@ -2,16 +2,26 @@
 
 **emperor** is the package manager of [MothLinux](#about-mothlinux), a small source-based Linux distribution built on musl, sbase/ubase and its own init, luna.
 
-emperor is written in plain POSIX `sh`. It is a handful of tiny scripts, each doing one job, chained together by a main command. Recipes and the package database are plain text files. The design follows the Unix philosophy and is inspired by [KISS Linux](https://kisslinux.github.io/)'s `kiss`.
+emperor is written in C. It is a handful of tiny programs, each doing one job, chained together by a main command. They hand the heavy lifting to standard tools such as `cp`, `tar`, `curl` and `sha256sum`. Recipes and the package database are plain text files. The design follows the Unix philosophy and is inspired by [KISS Linux](https://kisslinux.github.io/)'s `kiss`.
 
 > **Status:** prototype. MothLinux builds itself, including its kernel and compiler, and boots in QEMU. It has not been installed on real hardware yet, there is no installer, and root has no password. emperor has no dependency handling yet and expects a fixed directory layout under `/moth`.
 
 ## Quick start
 
+Compile emperor once. The programs end up in `/moth/bin`:
+
+```sh
+cd /moth
+make
+```
+
+Then:
+
 ```sh
 emperor install hello     # fetch, verify, build and install a package
 emperor remove hello      # remove it again
 emperor list              # show installed packages
+emperor upgrade           # install everything that is outdated
 ```
 
 ## How it works
@@ -32,14 +42,16 @@ fetch  ->  verify  ->  build  ->  install
 | `emperor remove PKG...` | Removes installed packages |
 | `emperor list` | Lists the installed packages with their versions |
 | `emperor outdated` | Lists installed packages whose recipe has a different version |
+| `emperor upgrade` | Installs every package that `emperor outdated` lists |
 | `emperor search WORD` | Lists the recipes with `WORD` in their name |
 | `emperor info PKG...` | Shows the version, source and install state of a package |
 | `emperor files PKG...` | Lists the files of an installed package |
-| `emperor owns FILE...` | Shows which package a file belongs to (full path, for example `/sbin/init`) |
+| `emperor owns FILE` | Shows which package a file belongs to (full path, for example `/sbin/init`) |
 | `emperor-fetch URL` | Downloads `URL` into `/moth/sources` |
 | `emperor-verify FILE SHA256` | Checks that `FILE` has the expected SHA256 checksum |
 | `emperor-build PKG` | Builds `PKG` from its recipe into a staging directory |
 | `emperor-install PKG` | Copies a built package into the target system and records it |
+| `emperor-clean PKG` | Deletes files that only the old version of a package had (called by `emperor-install`) |
 | `emperor-remove PKG` | Deletes the files of an installed package |
 | `moth-enter` | Opens a shell inside the target system |
 
@@ -51,9 +63,9 @@ The main command. It reads the first argument and dispatches to the matching hel
 - Recipes without a `sources` file (for example `baselayout`) skip fetch and verify.
 - `install` takes several packages. It first checks that every recipe exists, so a typo stops it before anything is built.
 - `remove`: runs `emperor-remove` for each package.
-- `list`, `outdated`, `search`, `info`, `files` and `owns` hand over to the helper of the same name, for example `emperor-list`.
+- `list`, `outdated`, `upgrade`, `search`, `info`, `files` and `owns` hand over to the helper of the same name, for example `emperor-list`.
 
-`outdated` compares with the recipes in `/moth/repo`. It does not look for new releases on the internet.
+`outdated` compares with the recipes in `/moth/repo`. It does not look for new releases on the internet. `upgrade` passes that list on to `emperor install`.
 
 ### emperor-fetch
 
@@ -102,20 +114,16 @@ emperor-install PKG
 ```
 
 1. Checks that `/moth/pkg/PKG` exists (the package was built).
-2. Writes the list of all files and symlinks of the package to `/var/db/emperor/PKG/manifest` in the target system. Directories are left out because packages share them.
-3. Copies the listed files into the target system through a `tar` pipe.
-4. Saves the version to `/var/db/emperor/PKG/version`.
+2. Creates the directories that are missing in the target system, with the permissions they have in the package.
+3. Copies every file and symlink with `cp -a` to a temporary name next to its destination and then renames it. The old file is replaced in one step, so nothing ever sees half a file. This also works for programs and libraries that are in use.
+4. Writes the list of all files and symlinks to `/var/db/emperor/PKG/manifest` in the target system. Directories are left out because packages share them.
+5. Saves the package's original `/etc` files to `/var/db/emperor/PKG/etc`.
+6. Runs `emperor-clean`, which deletes files that only the old version had. Files in `/etc` and files that another package also lists are kept.
+7. Saves the version to `/var/db/emperor/PKG/version`.
 
 The target system is `/moth/root`, unless `EMPEROR_ROOT` is set. Inside MothLinux it is set to `/`.
 
-`tar` replaces an existing file or symlink instead of writing *through* it. This matters when a package takes over a path that used to be a symlink to another program.
-
-Installing a new version does not delete files that only the old version had.
-
-Known gaps:
-
-- **Empty directories are not created.** Only files and symlinks are copied, so on a fresh target system directories such as `/proc`, `/dev` and `/tmp` are missing and have to be created by hand.
-- **Settings are overwritten.** Installing `baselayout` again replaces `/etc/passwd`, `/etc/shadow` and the other files it owns. The root password is empty again afterwards.
+**Files in `/etc` that you changed are kept.** If a package brings a new version of a file you changed, emperor leaves yours alone, puts the new one next to it as `FILE.new` and tells you.
 
 ### emperor-remove
 
@@ -173,20 +181,18 @@ The last line removes the shared index of the info pages. Several packages would
 
 | Path | Purpose |
 | --- | --- |
-| `/moth/bin` | The emperor scripts |
+| `/moth/src` | The source code of emperor |
+| `/moth/bin` | The compiled emperor programs and `moth-enter` |
 | `/moth/repo/PKG` | Recipes |
 | `/moth/sources` | Downloaded source archives |
 | `/moth/build/PKG` | Build directory (unpacked sources) |
 | `/moth/pkg/PKG` | Staging directory with the built package |
 | `/moth/root` | The target MothLinux system (default for `EMPEROR_ROOT`) |
-| `/moth/root/var/db/emperor/PKG` | Installed package database (`manifest`, `version`), inside the target system so Moth itself knows what is installed |
+| `/moth/root/var/db/emperor/PKG` | Installed package database (`manifest`, `version`, `etc/`), inside the target system so Moth itself knows what is installed |
 
 ## Roadmap
 
 - Dependencies between packages
-- Create the work directories automatically
-- Create empty directories and keep changed settings in `/etc` when installing
-- Clean up old files when a package is upgraded
 - Network tools
 - Installation on real hardware, by hand from a stage tarball (the kernel config still lacks NVMe support)
 
@@ -219,7 +225,7 @@ MothLinux is self-hosting: its toolchain and kernel are built inside MothLinux i
 
 ## How this was made
 
-MothLinux is a learning project. Nearly all emperor scripts and recipes were typed in by hand, step by step, with Claude (an AI assistant by Anthropic) acting as a tutor: explaining each step and suggesting the code.
+MothLinux is a learning project. Nearly all of emperor and the recipes were typed in by hand, step by step, with Claude (an AI assistant by Anthropic) acting as a tutor: explaining each step and suggesting the code.
 
 The README was drafted by Claude, because I was genuinely too lazy to write it myself.
 
