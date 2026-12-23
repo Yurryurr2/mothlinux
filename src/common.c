@@ -46,3 +46,20 @@ int has_line(const char *path, const char *text)
     fclose(f);
     return found;
 }
+
+/* counts the lines of a file */
+
+int count_lines(const char *path)
+{
+    FILE *f = fopen(path, "r");
+    int count = 0;
+    int c;
+
+    if (f == NULL)
+        return 0;
+    while ((c = fgetc(f)) != EOF)
+        if (c == '\n')
+            count++;
+    fclose(f);
+    return count;
+}
