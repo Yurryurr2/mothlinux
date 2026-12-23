@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <dirent.h>
 #include "common.h"
 
 /* the system emperor works on */
@@ -62,4 +63,27 @@ int count_lines(const char *path)
             count++;
     fclose(f);
     return count;
+}
+
+/* checks if another package has this file too */
+
+int used_elsewhere(const char *root, const char *pkg, const char *file)
+{
+    char path[4096];
+    struct dirent *d;
+    int found = 0;
+
+    snprintf(path, sizeof path, "%s" DB, root);
+    DIR *dir = opendir(path);
+
+    if (dir == NULL)
+        return 0;
+    while (!found && (d = readdir(dir)) != NULL) {
+        if (strcmp(d->d_name, pkg) == 0)
+            continue;
+        snprintf(path, sizeof path, "%s" DB "/%s/manifest", root, d->d_name);
+        found = has_line(path, file);
+    }
+    closedir(dir);
+    return found;
 }
