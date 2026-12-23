@@ -27,3 +27,22 @@ int read_line(const char *path, char *buf, int size)
     buf[strcspn(buf, "\n")] = '\0';
     return 1;
 }
+
+/* checks if a file contains exactly this line */
+
+int has_line(const char *path, const char *text)
+{
+    FILE *f = fopen(path, "r");
+    char line[4096];
+    int found = 0;
+
+    if (f == NULL)
+        return 0;
+    while (!found && fgets(line, sizeof line, f) != NULL) {
+        line[strcspn(line, "\n")] = '\0';
+        if (strcmp(line, text) == 0)
+            found = 1;
+    }
+    fclose(f);
+    return found;
+}
