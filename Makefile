@@ -1,3 +1,3 @@
-all: $(patsubst src/%.c,build/%,$(wildcard src/emperor*.c))
+all: $(patsubst src/%.c,bin/%,$(wildcard src/emperor*.c))
 
-build/%: src/%.c src/common.c src/common.h ; gcc -Wall -Wextra -o $@ $< src/common.c
+bin/%: src/%.c src/common.c src/common.h ; gcc -Wall -Wextra -o $@ $< src/common.c

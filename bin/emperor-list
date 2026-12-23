@@ -1,5 +1,0 @@
-#!/bin/sh -e
-db=${EMPEROR_ROOT:-/moth/root}/var/db/emperor
-for d in "$db"/*; do
-echo "${d##*/} $(cat "$d/version")"
-done

@@ -1,6 +1,0 @@
-#!/bin/sh -e
-[ -n "$1" ] || { echo "usage: emperor search WORD" >&2; exit 1; }
-for d in /moth/repo/*"$1"*; do
-[ -d "$d" ] || { echo "error: nothing found for $1" >&2; exit 1; }
-echo "${d##*/} $(cat "$d/version")"
-done
