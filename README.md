@@ -225,4 +225,4 @@ The README was drafted by Claude, because I was genuinely too lazy to write it m
 
 ## License
 
-MIT, see [LICENSE](LICENSE). This covers emperor, the recipes and the MothLinux branding. The software the recipes download (Linux, musl, GCC, sbase, runit, ...) keeps its own license.
+MIT, see [LICENSE](LICENSE). This covers emperor and the recipes. The MothLinux name and logo are not part of it, see [BRANDING.md](BRANDING.md). The software the recipes download (Linux, musl, GCC, sbase, runit, ...) keeps its own license.
