@@ -1,4 +1,5 @@
 #define DB "/var/db/emperor"
+#define REPO "/moth/repo"
 
 const char *get_root(void);
 int read_line(const char *path, char *buf, int size);
