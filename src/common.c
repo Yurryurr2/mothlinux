@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <dirent.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #include "common.h"
 
 /* the system emperor works on */
@@ -86,4 +88,21 @@ int used_elsewhere(const char *root, const char *pkg, const char *file)
     }
     closedir(dir);
     return found;
+}
+
+/* runs a program and waits for it, returns 0 if it worked */
+
+int run(char *argv[])
+{
+    int status;
+    pid_t pid = fork();
+
+    if (pid == 0) {
+        execvp(argv[0], argv);
+        perror(argv[0]);
+        _exit(127);
+    }
+    if (pid < 0 || waitpid(pid, &status, 0) < 0)
+        return 1;
+    return status != 0;
 }
