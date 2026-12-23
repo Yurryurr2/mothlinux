@@ -6,7 +6,6 @@
 int main(int argc, char *argv[])
 {
     const char *root = get_root();
-    const char *db_files[] = { "version", "etc", "manifest", "" };
     char path[4096];
     char line[4096];
 
@@ -36,10 +35,11 @@ int main(int argc, char *argv[])
     }
     fclose(f);
 
-    for (int i = 0; i < 4; i++) {
-        snprintf(path, sizeof path, "%s" DB "/%s/%s", root, pkg, db_files[i]);
-        remove(path);
-    }
+    snprintf(path, sizeof path, "%s" DB "/%s", root, pkg);
+    char *clean[] = { "rm", "-rf", path, NULL };
+
+    if (run(clean) != 0)
+        return 1;
     printf("OK: %s removed\n", pkg);
     return 0;
 }

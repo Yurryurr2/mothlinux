@@ -27,6 +27,15 @@ int copy(char *from, char *to)
     return 0;
 }
 
+/* checks if two files have the same content */
+
+int same (char *a, char *b)
+{
+    char *cmp[] = { "cmp", "-s", a, b, NULL };
+
+    return run(cmp) == 0;
+}
+
 /* nftw calls this for every file and folder of the package */
 
 int visit(const char *name, const struct stat *st, int type, struct FTW *ftw)
@@ -49,6 +58,19 @@ int visit(const char *name, const struct stat *st, int type, struct FTW *ftw)
     }
 
     fprintf(manifest, "%s\n", path);
+
+    if (strncmp(path, "./etc/", 6) == 0 && type == FTW_F && access(to, F_OK) == 0) {
+        char old[4096];
+
+    snprintf(old, sizeof old, "%s%s", db, path + 1);
+    if (!same(to, path) && !same(to, old)) {
+        if (same(path, old))
+            return 0;
+        printf("note: kept your %s, the new version is %s.new\n", to, to);
+        strcat(to, ".new");
+    }
+}
+
     return copy(path, to);
 }
 
@@ -89,9 +111,22 @@ int main(int argc, char *argv[])
 
     if (fclose(manifest) != 0 || failed)
         return 1;
+
+    char etc[4096];
+    snprintf(etc, sizeof etc, "%s/etc", db);
+    char *drop_etc[] = { "rm", "-rf", etc, NULL };
+    char *save_etc[] = { "cp", "-a", "etc", etc, NULL };
+
+    run(drop_etc);
+    if (access("etc", F_OK) == 0 && run(save_etc) != 0)
+        return 1;
+    char *clean[] =  { "emperor-clean", pkg, NULL };
+
+    if (run(clean) != 0)
+        return 1;
+         
     if (rename(new, old) != 0 || run(save_version) != 0)
         return 1;
     printf("OK: %s installed\n", pkg);
     return 0;
 }
-
