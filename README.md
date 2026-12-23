@@ -202,6 +202,7 @@ MothLinux is a from-scratch, source-based distribution:
 - **Package manager:** emperor
 - **Toolchain:** GCC 16.2 (C and C++), binutils 2.47
 - **Kernel:** Linux longterm (6.18)
+- **Text console:** 1280x800 with 160x50 characters in a QEMU window, in the colors of the moth logo (brown, dark gray and light gray)
 
 ### keymap
 
