@@ -1,0 +1,4 @@
+#!/bin/sh
+# moth colors: 3 = brown, 7 = dark gray, 15 = light gray (also the normal text)
+printf '\033]P3A87852\033]P7706862\033]PFC8BEB0\033[97m\033[8]\033[2J\033[H' > /dev/tty1
+exec getty /dev/tty1 linux
