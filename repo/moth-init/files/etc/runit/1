@@ -6,7 +6,7 @@ mount -t sysfs sys /sys
 mountpoint -q /dev || mount -t devtmpfs dev /dev
 mkdir -p /dev/pts /dev/shm
 mount -t devpts devpts /dev/pts
-mount -t tmpfs run /run
+mount -t tmpfs -o mode=755 run /run
 mount -o remount,rw /
 hostname "$(cat /etc/hostname)"
 touch /etc/runit/stopit

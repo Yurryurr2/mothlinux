@@ -1,0 +1,3 @@
+#!/bin/sh -e
+mkdir -p "$1/sbin"
+gcc -O2 -fstack-protector-strong -o "$1/sbin/sphinx" sphinx.c
