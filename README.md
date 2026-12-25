@@ -133,7 +133,7 @@ emperor-remove PKG
 
 Reads the package's `manifest`, deletes those files and symlinks from the target system, and then removes the package's database entry. Files that another installed package also lists are kept. Directories are kept too, because other packages may still use them. `EMPEROR_ROOT` works the same way as for `emperor-install`.
 
-Removing core packages (`musl`, `sbase`, `ubase`, `oksh`, `baselayout`, `moth-init`, `luna`, `sphinx`, `runit`) leaves the system unusable.
+Removing core packages (`musl`, `sbase`, `ubase`, `oksh`, `baselayout`, `luna`, `sphinx`) leaves the system unusable.
 
 ### moth-enter
 
@@ -149,10 +149,10 @@ A recipe is a directory `/moth/repo/PKG` with a few plain text files:
 
 | File | Required | Content | Example |
 | --- | --- | --- | --- |
-| `version` | yes | Version, one line | `2.3.1` |
+| `version` | yes | Version, one line | `2.12.1` |
 | `build` | yes | Executable `sh` script that installs into `$1` | `make DESTDIR="$1" install` |
-| `sources` | no | Download URL of the source archive, or `git+URL#COMMIT` | `https://smarden.org/runit/runit-2.3.1.tar.gz` |
-| `checksums` | with `sources` | SHA256 of the archive (64 hex characters) | `634f23c8...6fe9` |
+| `sources` | no | Download URL of the source archive, or `git+URL#COMMIT` | `https://ftp.gnu.org/gnu/hello/hello-2.12.1.tar.gz` |
+| `checksums` | with `sources` | SHA256 of the archive (64 hex characters) | `8d99142a...db20` |
 | `files/` | no | Extra files copied into the build directory | `files/etc/passwd` |
 
 ### Example: hello
@@ -204,7 +204,7 @@ MothLinux is a from-scratch, source-based distribution:
 - **Base tools:** [sbase](https://git.suckless.org/sbase/) and [ubase](https://git.suckless.org/ubase/) from suckless, plus GNU sed, findutils, gawk, diffutils and patch
 - **Own tools:** moth-utils (`nproc`, `resize`, `install`, `realpath`, `poweroff`, `reboot`, `keymap`, ...)
 - **Shell:** oksh, also as `/bin/sh`
-- **Init:** luna, a small PID 1 written in C that comes with its own service supervision. runit stays installed as a fallback init (kernel parameter `init=/sbin/runit-init`)
+- **Init:** luna, a small PID 1 written in C that comes with its own service supervision.
 - **Login:** sphinx, written in C
 - **Package manager:** emperor
 - **Toolchain:** GCC 16.2 (C and C++), binutils 2.47
@@ -233,7 +233,7 @@ luna-service restart ttyS0 # restart a service
 
 A service that is turned off has an empty file with its name in `/etc/luna/off`. A console where somebody is logged in only stops or restarts after they log out. luna has no logging and no dependencies between services yet.
 
-runit does not share any files with luna. Its services are still in `/var/service` and only run when runit is booted as the fallback.
+If luna ever fails to start, the kernel parameter `init=/bin/sh` opens a root shell without any init system.
 
 ### sphinx
 
@@ -243,7 +243,7 @@ sphinx is the login of MothLinux, one small C program in `repo/sphinx/files`. lu
 - A password can have up to 127 characters. Anything longer is refused, not cut off.
 - After a wrong password sphinx waits two seconds.
 
-The serial console (`ttyS0`) and the runit fallback still use `login` from ubase. sphinx does not write a login record, so `who` does not list its users.
+The serial console (`ttyS0`) still uses `login` from ubase. sphinx does not write a login record, so `who` does not list its users.
 
 MothLinux is self-hosting: its toolchain and kernel are built inside MothLinux itself. It started out on busybox and has run without it since December 2026. The `busybox` recipe is still in the repository as a fallback.
 
@@ -255,4 +255,4 @@ The README was drafted by Claude, because I was genuinely too lazy to write it m
 
 ## License
 
-MIT, see [LICENSE](LICENSE). This covers emperor and the recipes. The MothLinux name and logo are not part of it, see [BRANDING.md](BRANDING.md). The software the recipes download (Linux, musl, GCC, sbase, runit, ...) keeps its own license.
+MIT, see [LICENSE](LICENSE). This covers emperor and the recipes. The MothLinux name and logo are not part of it, see [BRANDING.md](BRANDING.md). The software the recipes download (Linux, musl, GCC, sbase, ...) keeps its own license.
