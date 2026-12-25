@@ -5,3 +5,4 @@ gcc -O2 -static -o "$1/sbin/luna-watch" luna-watch.c
 gcc -O2 -o "$1/usr/bin/luna-service" luna-service.c
 cp -a boot shutdown services "$1/etc/luna"
 chmod 755 "$1/etc/luna/boot" "$1/etc/luna/shutdown" "$1/etc/luna/services/"*
+ln -s luna "$1/sbin/init"

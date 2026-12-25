@@ -1,5 +1,2 @@
 #!/bin/sh
-if [ "$(cat /proc/1/comm)" = runit ]; then
-    exec runit-init 6
-fi
 kill -INT 1
