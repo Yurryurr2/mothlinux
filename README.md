@@ -47,6 +47,7 @@ fetch  ->  verify  ->  build  ->  install
 | `emperor info PKG...` | Shows the version, source and install state of a package |
 | `emperor files PKG...` | Lists the files of an installed package |
 | `emperor owns FILE` | Shows which package a file belongs to (full path, for example `/sbin/init`) |
+| `emperor version` | Shows the version of emperor |
 | `emperor-fetch URL` | Downloads `URL` into `/moth/sources` |
 | `emperor-verify FILE SHA256` | Checks that `FILE` has the expected SHA256 checksum |
 | `emperor-build PKG` | Builds `PKG` from its recipe into a staging directory |
@@ -193,7 +194,7 @@ The last line removes the shared index of the info pages. Several packages would
 ## Roadmap
 
 - Dependencies between packages
-- Network tools
+- Downloads over https inside MothLinux (curl and certificates)
 - Installation on real hardware, by hand from a stage tarball (the kernel config still lacks NVMe support)
 
 ## About MothLinux
@@ -206,6 +207,7 @@ MothLinux is a from-scratch, source-based distribution:
 - **Shell:** oksh, also as `/bin/sh`
 - **Init:** luna, a small PID 1 written in C that comes with its own service supervision.
 - **Login:** sphinx, written in C
+- **Network:** io, a small DHCP client written in C
 - **Package manager:** emperor
 - **Toolchain:** GCC 16.2 (C and C++), binutils 2.47
 - **Kernel:** Linux longterm (6.18)
@@ -244,6 +246,23 @@ sphinx is the login of MothLinux, one small C program in `repo/sphinx/files`. lu
 - After a wrong password sphinx waits two seconds.
 
 The serial console (`ttyS0`) still uses `login` from ubase. sphinx does not write a login record, so `who` does not list its users.
+
+### io
+
+io connects MothLinux to a wired network. It consists of two small C programs in `repo/io/files`.
+
+- `io-watch` is a luna service. It takes the first Ethernet card with a cable, gets an address from the router (DHCP), sets address, gateway and DNS servers, and renews the address when half of its time is over. If the address is lost or changes, `io-watch` ends and luna starts it again.
+- `io` shows the connection. It exits with 0 if there is one, otherwise with 1.
+
+```sh
+io                         # show address, gateway and DNS servers
+luna-service off io        # disconnect and stay offline, also after a reboot
+luna-service on io         # connect again
+```
+
+Anyone in the same network can answer a DHCP request, so `io-watch` checks the length of every field before it copies it, never passes anything from the network to a shell, and only uses address, mask, gateway, DNS servers and lease time. It cannot recognize a fake router that sends valid answers, no DHCP client can.
+
+There is no Wi-Fi, no IPv6 and no fixed address yet.
 
 MothLinux is self-hosting: its toolchain and kernel are built inside MothLinux itself. It started out on busybox and has run without it since December 2026. The `busybox` recipe is still in the repository as a fallback.
 
