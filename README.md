@@ -133,7 +133,7 @@ emperor-remove PKG
 
 Reads the package's `manifest`, deletes those files and symlinks from the target system, and then removes the package's database entry. Files that another installed package also lists are kept. Directories are kept too, because other packages may still use them. `EMPEROR_ROOT` works the same way as for `emperor-install`.
 
-Removing core packages (`musl`, `sbase`, `ubase`, `oksh`, `baselayout`, `moth-init`, `luna`, `runit`) leaves the system unusable.
+Removing core packages (`musl`, `sbase`, `ubase`, `oksh`, `baselayout`, `moth-init`, `luna`, `sphinx`, `runit`) leaves the system unusable.
 
 ### moth-enter
 
@@ -205,6 +205,7 @@ MothLinux is a from-scratch, source-based distribution:
 - **Own tools:** moth-utils (`nproc`, `resize`, `install`, `realpath`, `poweroff`, `reboot`, `keymap`, ...)
 - **Shell:** oksh, also as `/bin/sh`
 - **Init:** luna, a small PID 1 written in C that comes with its own service supervision. runit stays installed as a fallback init (kernel parameter `init=/sbin/runit-init`)
+- **Login:** sphinx, written in C
 - **Package manager:** emperor
 - **Toolchain:** GCC 16.2 (C and C++), binutils 2.47
 - **Kernel:** Linux longterm (6.18)
@@ -233,6 +234,16 @@ luna-service restart ttyS0 # restart a service
 A service that is turned off has an empty file with its name in `/etc/luna/off`. A console where somebody is logged in only stops or restarts after they log out. luna has no logging and no dependencies between services yet.
 
 runit does not share any files with luna. Its services are still in `/var/service` and only run when runit is booted as the fallback.
+
+### sphinx
+
+sphinx is the login of MothLinux, one small C program in `repo/sphinx/files`. luna starts it on the screen (`tty1`) through `getty`. It asks for name and password, compares the password with the hash in `/etc/shadow`, switches to the user and then becomes the user's shell.
+
+- Accounts without a password are refused, so `root` needs one before the first boot. Set it with `passwd` inside `moth-enter`.
+- A password can have up to 127 characters. Anything longer is refused, not cut off.
+- After a wrong password sphinx waits two seconds.
+
+The serial console (`ttyS0`) and the runit fallback still use `login` from ubase. sphinx does not write a login record, so `who` does not list its users.
 
 MothLinux is self-hosting: its toolchain and kernel are built inside MothLinux itself. It started out on busybox and has run without it since December 2026. The `busybox` recipe is still in the repository as a fallback.
 
