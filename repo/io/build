@@ -1,0 +1,6 @@
+#!/bin/sh -e
+mkdir -p "$1/sbin" "$1/usr/bin" "$1/etc/luna/services"
+gcc -O2 -fstack-protector-strong -o "$1/sbin/io-watch" io-watch.c
+gcc -O2 -o "$1/usr/bin/io" io.c
+cp services/io "$1/etc/luna/services/io"
+chmod 755 "$1/etc/luna/services/io"

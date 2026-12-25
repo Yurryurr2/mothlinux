@@ -2,6 +2,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "common.h"
+#define VERSION "0.0.2"
 
 /* fetches, checks, builds and installs one package. */
 
@@ -63,6 +64,11 @@ int main(int argc, char *argv[])
         return 0;
     }
 
+    if (argc == 2 && strcmp(argv[1], "version") == 0) {
+        puts("emperor " VERSION);
+        return 0;
+    }
+
     for (int i = 0; argc > 1 && i < 7; i++) {
         if (strcmp(argv[1], simple[i]) == 0) {
             snprintf(path, sizeof path, "emperor-%s", argv[1]);
@@ -72,6 +78,6 @@ int main(int argc, char *argv[])
     }
 
     fprintf(stderr, "usage: emperor install|remove|info|files|search|owns NAME...\n");
-    fprintf(stderr, "       emperor list|outdated|upgrade\n");
+    fprintf(stderr, "       emperor list|outdated|upgrade|version\n");
     return 1;
 }
